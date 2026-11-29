@@ -18,7 +18,7 @@ from app.portfolio.valuation_store import ValuationSnapshotStore
 
 PREFIX = "/api/portfolio"
 FIXTURE = Path(__file__).parent / "fixtures" / "investing_holdings_demo_25112026.csv"
-ACCEPTANCE_AT = datetime(2026, 11, 26, 12, tzinfo=timezone.utc)
+ACCEPTANCE_AT = datetime(2026, 11, 27, 12, tzinfo=timezone.utc)
 
 
 @pytest.fixture
@@ -83,6 +83,46 @@ def counts(path):
     with closing(db.connect(str(path))) as conn:
         return tuple(conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
                      for table in ("analysis_runs", "reports", "investing_imports"))
+
+
+def test_english_investing_export_works_without_instrument_catalog(demo, monkeypatch):
+    from app.portfolio import holdings
+
+    monkeypatch.setattr(holdings, "DEMO_INSTRUMENTS", ())
+    monkeypatch.setattr(holdings, "DEMO_LISTINGS", ())
+    client, path = demo
+    fixture = FIXTURE.with_name("investing_holdings_demo_11272026.csv")
+    document = {**payload(fixture.read_text(encoding="utf-8")), "filename": fixture.name}
+    reviewed = preview(client, document)
+    assert reviewed["reference_date"] == "2026-11-27"
+    assert len(reviewed["rows"]) == 5 and not any(row["issue"] for row in reviewed["rows"])
+    assert all(len(row["lots"]) == 1 for row in reviewed["rows"])
+    gold = reviewed["rows"][0]
+    assert gold["label"] == "GC" and gold["exchange"] == "ICE"
+    assert gold["quantity"] == "0.01000000"
+    assert gold["lots"][0]["opened_on"] == "2026-11-27"
+    assert gold["economics"]["current_price"] == {"amount": "3668.80", "currency": "USD"}
+    assert gold["economics"]["net_pnl"]["money"]["amount"] == "-4.29"
+    assert gold["economics"]["net_pnl"]["percentage"] == "-0.13"
+    saved = confirm(client, document, reviewed["preview_token"])
+    assert confirm(client, document) == saved
+    imported = valuation(client, saved)
+    snapshot = imported["valuation"]
+    assert snapshot["positions"][0]["quote_value"] == "3668.80"
+    assert snapshot["positions"][1]["base_value"] == "2534.25"
+    assert snapshot["known_value"] == "2534.25"
+    assert snapshot["total_value"] is None and snapshot["status"] == "PARTIAL"
+    assert snapshot["positions"][0]["price_observation_id"]
+    assert counts(path) == (0, 0, 1)
+
+    run = queue(client, saved)
+    assert db.process_one(str(path)) == run["id"]
+    report_id = client.get(f'/api/analyses/{run["id"]}').json()["report_id"]
+    result = client.get(f"/api/reports/{report_id}").json()["result"]
+    assert result["declared_total"] == {"amount": "16015.15", "currency": "EUR"}
+    assert result["open_pnl"] == {"money": {"amount": "210.17", "currency": "EUR"}, "percentage": "1.33"}
+    assert result["direct_positions"][0]["name"] == "Gold"
+    assert result["direct_positions"][1]["ticker"] == "DE40"
 
 
 def test_a1_a2_import_prices_totals_and_coverage(demo):

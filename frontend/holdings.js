@@ -60,6 +60,7 @@ const coverage = {COMPLETE:'Completa', PARTIAL:'Parcial', MISSING:'Sin importes 
 const issues = {
  MISSING_FX:'FX no disponible', AMBIGUOUS_FX:'FX ambiguo', MISSING_PRICE:'Precio no disponible',
  STALE_PRICE:'Precio desactualizado', UNKNOWN_INSTRUMENT:'Instrumento desconocido',
+ MISSING_DECLARED_VALUE:'Valor no declarado en el CSV',
  MISSING_LISTING:'Plaza no disponible', AMBIGUOUS_LISTING:'Plaza ambigua',
  INVALID_LISTING:'Plaza inválida', UNSUPPORTED_ASSET:'Activo sin método de valoración',
  PRICE_CURRENCY_MISMATCH:'La moneda del precio no coincide', AMBIGUOUS_PRICE:'Precio ambiguo'
@@ -123,19 +124,22 @@ function renderValuation(data) {
   const fx = rates.get(row?.fx_observation_id);
   const computed = importedView && !economics?.market_value && row?.quote_value != null;
   const name = original?.name || instrument?.name || position.instrument_id.split(':').at(-1);
+  const identifier = [original?.label ?? listing?.ticker, original?.exchange || listing?.mic].filter(Boolean).join(' · ');
+  const issueLabel = row?.issue === 'UNKNOWN_INSTRUMENT' && original
+   ? 'Sin correspondencia para precios de mercado' : issues[row?.issue] ?? row?.issue;
   const shownValue = importedView && economics?.market_value
    ? money(economics.market_value) : amount(row?.quote_value,row?.quote_currency);
   const sourceDetails = importedView
    ? economics?.quote_time ? `<div class="small muted">Hora en el CSV · ${esc(economics.quote_time)}</div>` : ''
    : price ? `<div class="small muted">${esc(price.provider)} · ${esc(price.price_as_of)}</div>` : '';
-  return `<tr><td><strong>${esc(name)}</strong><div class="small muted">${esc(original?.label ?? listing?.ticker)} · ${esc(listing?.mic)}</div>${lotsDetail(original)}</td>
+  return `<tr><td><strong>${esc(name)}</strong><div class="small muted">${esc(identifier)}</div>${lotsDetail(original)}</td>
    <td>${esc(quantity(position.quantity))}</td>
    <td>${money(economics?.average_price)}</td>
    <td>${importedView ? money(economics?.current_price) : amount(price?.value,price?.currency)}${sourceDetails}</td>
    <td>${shownValue}${computed ? '<div class="small muted">Calculado</div>' : ''}
    ${importedView && original?.warnings.length ? `<div class="small muted">${esc(original.warnings.join(' · '))}</div>` : ''}</td>
    <td>${amount(row?.base_value,portfolio.base_currency)}${fx ? `<div class="small muted">${esc(fx.provider)} · ${esc(fx.as_of)}</div>` : ''}
-   ${row?.issue ? `<div class="small muted">${esc(issues[row.issue] ?? row.issue)}</div>` : ''}</td>
+   ${issueLabel ? `<div class="small muted">${esc(issueLabel)}</div>` : ''}</td>
    <td>${percent(economics?.weight_pct)}</td>
    <td>${profit(economics?.net_pnl)}</td></tr>`;
  }).join('');

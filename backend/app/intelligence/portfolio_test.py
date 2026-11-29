@@ -78,10 +78,8 @@ def analyze_portfolio_snapshot(context: PortfolioTestInput) -> PortfolioTestResu
     view, imported = context.view, context.imported
     valuation = view.valuation
     totals = imported.export.totals if imported else None
-    declared_rows = (
-        {(row.instrument_id, row.listing_id): row.economics for row in imported.export.rows}
-        if imported and imported.valuation_id == valuation.snapshot_id else {}
-    )
+    source_rows = {(row.instrument_id, row.listing_id): row for row in imported.export.rows} if imported else {}
+    use_declared_weights = imported and imported.valuation_id == valuation.snapshot_id
     instruments = {item.instrument_id: item for item in view.instruments}
     listings = {item.listing_id: item for item in view.listings}
     direct = []
@@ -93,7 +91,8 @@ def analyze_portfolio_snapshot(context: PortfolioTestInput) -> PortfolioTestResu
         if instrument and instrument.asset_type in {AssetType.ETF, AssetType.MUTUAL_FUND}:
             # I1 compositions describe coverage but do not contain identified constituents.
             funds.add(listing.ticker if listing else instrument.name)
-        declared = declared_rows.get((position.instrument_id, position.listing_id))
+        original = source_rows.get((position.instrument_id, position.listing_id))
+        declared = original.economics if original and use_declared_weights else None
         weight = declared.weight_pct if declared else None
         weight_source = "declared" if weight is not None else None
         if weight is None and valuation.total_value and row.base_value is not None:
@@ -102,8 +101,10 @@ def analyze_portfolio_snapshot(context: PortfolioTestInput) -> PortfolioTestResu
                 weight = row.base_value / valuation.total_value * Decimal(100)
             weight_source = "calculated"
         direct.append(DirectPosition(
-            instrument_id=position.instrument_id, name=instrument.name if instrument else position.instrument_id,
-            ticker=listing.ticker if listing else None, listing_id=position.listing_id, quantity=position.quantity,
+            instrument_id=position.instrument_id,
+            name=instrument.name if instrument else (original.name or original.label if original else position.instrument_id),
+            ticker=listing.ticker if listing else (original.label if original else None),
+            listing_id=position.listing_id, quantity=position.quantity,
             weight_pct=weight, weight_source=weight_source,
         ))
     return PortfolioTestResult(

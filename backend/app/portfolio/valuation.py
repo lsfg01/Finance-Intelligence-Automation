@@ -34,6 +34,7 @@ class ValuationStatus(StrEnum):
 
 class PositionIssue(StrEnum):
     UNKNOWN_INSTRUMENT = "UNKNOWN_INSTRUMENT"
+    MISSING_DECLARED_VALUE = "MISSING_DECLARED_VALUE"
     UNSUPPORTED_ASSET = "UNSUPPORTED_ASSET"
     AMBIGUOUS_LISTING = "AMBIGUOUS_LISTING"
     MISSING_LISTING = "MISSING_LISTING"
@@ -196,6 +197,22 @@ def value_portfolio(
 
     def value_position(position: Position) -> PositionValuation:
         instrument = instruments_by_id.get(position.instrument_id)
+        if listed_price_type == PriceType.IMPORTED:
+            declared = (declared_values or {}).get(position.position_id)
+            if declared is not None:
+                amount, currency = declared
+                quote = _latest(
+                    prices_by_key[position.instrument_id, position.listing_id, PriceType.IMPORTED], _price_rank,
+                )
+                in_base = currency == holdings.base_currency
+                return PositionValuation(
+                    position=position, quote_currency=currency, quote_value=amount,
+                    base_value=amount if in_base else None,
+                    price_observation_id=quote.observation_id if quote else None,
+                    issue=None if in_base else PositionIssue.MISSING_FX,
+                )
+            if instrument is None or instrument.asset_type not in {AssetType.EQUITY, AssetType.ETF}:
+                return PositionValuation(position=position, issue=PositionIssue.MISSING_DECLARED_VALUE)
         if instrument is None:
             return PositionValuation(position=position, issue=PositionIssue.UNKNOWN_INSTRUMENT)
         listing = listings_by_id.get(position.listing_id) if position.listing_id else None
@@ -220,15 +237,7 @@ def value_portfolio(
             expected_currency = instrument.share_class_currency
 
         candidates = prices_by_key[instrument.instrument_id, position.listing_id, price_type]
-        declared = (declared_values or {}).get(position.position_id)
         if not candidates:
-            if declared and declared[1] in (expected_currency, holdings.base_currency):
-                amount, currency = declared
-                return PositionValuation(
-                    position=position, quote_currency=currency, quote_value=amount,
-                    base_value=amount if currency == holdings.base_currency else None,
-                    issue=None if currency == holdings.base_currency else PositionIssue.MISSING_FX,
-                )
             return PositionValuation(position=position, issue=PositionIssue.MISSING_PRICE)
         compatible = [price for price in candidates if expected_currency in (None, price.currency)]
         if not compatible:
@@ -240,15 +249,13 @@ def value_portfolio(
         if price is None:
             return PositionValuation(position=position, issue=PositionIssue.AMBIGUOUS_PRICE)
 
-        quote_value = declared[0] if declared and declared[1] == price.currency else position.quantity * price.value
+        quote_value = position.quantity * price.value
         quote_details = {
             "quote_currency": price.currency,
             "quote_value": quote_value,
             "price_observation_id": price.observation_id,
         }
         base = holdings.base_currency
-        if declared and declared[1] == base:
-            return PositionValuation(position=position, base_value=declared[0], **quote_details)
         if price.currency == base:
             return PositionValuation(position=position, base_value=quote_value, **quote_details)
 
