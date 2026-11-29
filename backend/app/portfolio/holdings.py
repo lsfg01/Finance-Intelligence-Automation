@@ -3,14 +3,16 @@ import re
 import unicodedata
 from datetime import date, datetime, time
 from decimal import Decimal, localcontext
+from hashlib import sha256
 from io import StringIO
+import json
 from typing import Annotated, Literal
 from uuid import uuid4
 
 from pydantic import AwareDatetime, Field, StringConstraints
 
 from .fixtures import DEMO_INSTRUMENTS, DEMO_LISTINGS
-from .models import Account, CalendarDate, Currency, DomainModel, ExactDecimal, Instrument, Listing, PortfolioSnapshot, Position
+from .models import Account, AssetType, CalendarDate, Currency, DomainModel, ExactDecimal, Instrument, Listing, PortfolioSnapshot, Position
 
 
 class HoldingsSource(DomainModel):
@@ -106,30 +108,30 @@ HEADERS = {
 NAME_ALIASES = {"microsoft corp": "microsoft", "microsoft corporation": "microsoft"}
 INVESTING_SYMBOLS = {"MSFT.O": "MSFT", "NVDA.O": "NVDA"}
 INVESTING_EXCHANGES = {("SPY", "nyse"): "NYSE Arca"}
-POSITION_SECTIONS = {"resumen de posiciones", "positions summary", "position summary",
+POSITION_SECTIONS = {"resumen de posiciones", "positions summary", "position summary", "open positions summary",
                      "posiciones abiertas", "open positions"}
 POSITION_TOTALS = {"val. mercado", "valor de mercado", "market value", "b/p posic. abiertas",
-                   "b/p diario", "b/p total", "open positions p/l", "daily p/l", "total p/l"}
+                   "b/p diario", "b/p total", "open positions p/l", "open p/l", "daily p/l", "total p/l"}
 
 TOTAL_KEYS = dict.fromkeys(("val. mercado", "valor de mercado", "market value"), "market_value")
-TOTAL_KEYS.update(dict.fromkeys(("b/p posic. abiertas", "open positions p/l"), "open_pnl"))
+TOTAL_KEYS.update(dict.fromkeys(("b/p posic. abiertas", "open positions p/l", "open p/l"), "open_pnl"))
 TOTAL_KEYS.update(dict.fromkeys(("b/p diario", "daily p/l"), "daily_pnl"))
 TOTAL_KEYS.update(dict.fromkeys(("b/p total", "total p/l"), "total_pnl"))
 LOT_SECTIONS = {"posiciones abiertas", "open positions"}
 OTHER_SECTIONS = {"posiciones cerradas", "closed positions", "transacciones", "transactions"}
 ECONOMIC_HEADERS = {
-    "average_price": {"precio medio", "average price", "avg. price"},
+    "average_price": {"precio medio", "average price", "avg. price", "avg price"},
     "current_price": {"precio actual", "current price"},
     "market_value": {"val. mercado", "valor de mercado", "market value"},
     "commission": {"comision", "commission"},
     "weight": {"peso relativo", "weight", "weight %"},
     "daily_pnl": {"b/p diario", "daily p/l"},
-    "daily_pct": {"% b/p diario", "daily p/l %"},
+    "daily_pct": {"% b/p diario", "daily p/l %", "daily p/l%"},
     "net_pnl": {"b/p neto", "net p/l"},
-    "net_pct": {"% b/p neto", "net p/l %"},
-    "quote_time": {"fecha/hora", "date/time"},
+    "net_pct": {"% b/p neto", "net p/l %", "net p/l%"},
+    "quote_time": {"fecha/hora", "date/time", "time"},
     "opened_on": {"fecha apertura", "open date", "opening date"},
-    "entry_price": {"precio entrada", "entry price"},
+    "entry_price": {"precio entrada", "entry price", "open price"},
 }
 
 EXCHANGES = {
@@ -181,10 +183,13 @@ def resolve_holding(
     return instrument, matching[0], None
 
 
-def _number(value: str, *, quantity: bool = False) -> Decimal:
+def _number(value: str, *, quantity: bool = False, english: bool = False) -> Decimal:
     value = value.replace("−", "-").strip()
-    if not quantity and re.fullmatch(r"[+-]?\d{1,3}(?:\.\d{3})+(?:,\d+)?", value):
-        value = value.replace(".", "")
+    if not quantity:
+        grouping = "," if english else "."
+        pattern = r"[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?" if english else r"[+-]?\d{1,3}(?:\.\d{3})+(?:,\d+)?"
+        if re.fullmatch(pattern, value):
+            value = value.replace(grouping, "")
     if len(value) > 30 or not re.fullmatch(r"[+-]?\d+(?:[.,]\d+)?", value):
         raise ValueError("formato numérico inválido")
     return Decimal(value.replace(",", "."))
@@ -193,7 +198,11 @@ def _number(value: str, *, quantity: bool = False) -> Decimal:
 _CURRENCIES = {"€": "EUR", "£": "GBP", "US$": "USD", "C$": "CAD", "A$": "AUD"}
 
 
-def _money(value: str, fallback: str | None = None) -> Money:
+def _money(value: str, fallback: str | None = None, *, english: bool = False) -> Money:
+    value = value.replace("−", "-")
+    sign = value[0] if value.startswith(("+", "-")) else ""
+    if sign:
+        value = value[1:].lstrip()
     match = re.fullmatch(r"(?:(US\$|C\$|A\$|[$€£]|[A-Z]{3})\s*)?([+−\-\d.,]+)\s*"
                          r"(US\$|C\$|A\$|[$€£]|[A-Z]{3})?", value)
     if not match:
@@ -201,24 +210,24 @@ def _money(value: str, fallback: str | None = None) -> Money:
     prefix, amount, suffix = match.groups()
     marker = prefix or suffix
     if marker == "$":
-        currency = fallback if fallback in {"USD", "CAD", "AUD", "NZD", "HKD", "SGD", "MXN"} else None
+        currency = fallback if fallback in {"USD", "CAD", "AUD", "NZD", "HKD", "SGD", "MXN"} else "USD"
     else:
         currency = _CURRENCIES.get(marker, marker) if marker else fallback
     if not currency or (prefix and suffix and prefix != suffix):
         raise ValueError("divisa no identificada")
-    return Money(amount=_number(amount), currency=currency)
+    return Money(amount=_number(sign + amount, english=english), currency=currency)
 
 
 def _pct(value: str) -> Decimal:
     return _number(value.removesuffix("%").strip(), quantity=True)
 
 
-def _total_pnl(value: str) -> ProfitLoss:
+def _total_pnl(value: str, *, english: bool = False) -> ProfitLoss:
     parts = re.fullmatch(r"(.+?)\s*/\s*([+−\-\d.,]+\s*%)\s*(.*)", value)
     if not parts:
-        return ProfitLoss(money=_money(value))
+        return ProfitLoss(money=_money(value, english=english))
     amount, percentage, currency = parts.groups()
-    return ProfitLoss(money=_money(f"{amount} {currency}".strip()), percentage=_pct(percentage))
+    return ProfitLoss(money=_money(f"{amount} {currency}".strip(), english=english), percentage=_pct(percentage))
 
 
 def _values(fields: dict[str, str], key: str, read, warnings: list[str]):
@@ -232,24 +241,30 @@ def _values(fields: dict[str, str], key: str, read, warnings: list[str]):
         return None
 
 
-def _open_date(value: str) -> date:
+def _open_date(value: str, *, english: bool) -> date:
     if "/" in value:
-        return datetime.strptime(value, "%d/%m/%Y").date()
+        return datetime.strptime(value, "%m/%d/%Y" if english else "%d/%m/%Y").date()
     return date.fromisoformat(value)
 
 
-def _read_row(line: int, fields: dict[str, str], *, lot: bool) -> tuple[HoldingRow, HoldingLot | None]:
+def _read_row(line: int, fields: dict[str, str], *, lot: bool, english: bool) -> tuple[HoldingRow, HoldingLot | None]:
     try:
         quantity = _number(fields["quantity"], quantity=True)
     except ValueError:
         quantity = None
     exchange, symbol, name = (fields.get(key, "") for key in ("exchange", "symbol", "name"))
     ticker = INVESTING_SYMBOLS.get(symbol.upper(), symbol)
-    instrument, listing, resolution_issue = resolve_holding(
+    instrument, listing, unmapped = resolve_holding(
         symbol=ticker, exchange=INVESTING_EXCHANGES.get((ticker.upper(), normalize(exchange)), exchange),
         currency=fields.get("currency", ""), isin=fields.get("isin", ""), name=name,
     )
-    currency = listing.currency if listing else instrument.share_class_currency if instrument else None
+    label = symbol or fields.get("isin", "") or name
+    instrument_id = instrument.instrument_id if instrument and not unmapped else None
+    if instrument_id is None and label:
+        key = json.dumps((normalize(label), normalize(exchange)), ensure_ascii=False)
+        instrument_id = "investing:" + sha256(key.encode("utf-8")).hexdigest()
+    currency = listing.currency if listing else instrument.share_class_currency if instrument and not unmapped else None
+    currency = fields.get("currency", "").upper() or currency
     side = normalize(fields.get("side", ""))
     is_long = side in {"long", "buy", "compra", "largo"} or "side" not in fields
     warnings: list[str] = []
@@ -258,10 +273,10 @@ def _read_row(line: int, fields: dict[str, str], *, lot: bool) -> tuple[HoldingR
         "Cantidad inválida" if quantity is None or quantity <= 0 else None,
         "Tipo de posición incompatible con tenencias largas" if not is_long else None,
         "Fecha de referencia inválida" if warnings else None,
-        resolution_issue,
+        "Falta símbolo, nombre o ISIN" if not label else None,
     ]
     def money(key: str, fallback: str | None = None) -> Money | None:
-        return _values(fields, key, lambda value: _money(value, fallback), warnings)
+        return _values(fields, key, lambda value: _money(value, fallback, english=english), warnings)
 
     def pnl(key: str) -> ProfitLoss | None:
         amount = money(f"{key}_pnl")
@@ -270,26 +285,31 @@ def _read_row(line: int, fields: dict[str, str], *, lot: bool) -> tuple[HoldingR
 
     economics = None
     detail = None
+    declared_value = money("market_value", currency)
+    currency = currency or (declared_value.currency if declared_value else None)
     if lot and quantity is not None:
-        detail = HoldingLot(quantity=quantity, opened_on=_values(fields, "opened_on", _open_date, warnings),
+        detail = HoldingLot(quantity=quantity, opened_on=_values(
+                                fields, "opened_on", lambda value: _open_date(value, english=english), warnings),
                             entry_price=money("entry_price", currency))
     if not lot:
         economics = HoldingEconomics(
             average_price=money("average_price", currency), current_price=money("current_price", currency),
-            market_value=money("market_value", currency), commission=money("commission", currency),
+            market_value=declared_value, commission=money("commission", currency),
             weight_pct=_values(fields, "weight", _pct, warnings), daily_pnl=pnl("daily"), net_pnl=pnl("net"),
-            quote_time=_values(fields, "quote_time", time.fromisoformat, warnings),
+            quote_time=_values(fields, "quote_time", time.fromisoformat, warnings)
+            if "/" not in fields.get("quote_time", "") else None,
         )
         price, value = economics.current_price, economics.market_value
-        if quantity is not None and price and value and price.currency == value.currency:
+        if (instrument and not unmapped and instrument.asset_type in {AssetType.EQUITY, AssetType.ETF}
+                and quantity is not None and price and value and price.currency == value.currency):
             with localcontext() as context:
                 context.prec = 38
                 if abs(quantity * price.amount - value.amount) > Decimal("0.01"):
                     warnings.append("El valor declarado difiere de cantidad por precio actual")
     return HoldingRow(
-        line=line, label=symbol or name or fields.get("isin", ""), name=name, exchange=exchange,
+        line=line, label=label, name=name, exchange=exchange,
         quantity=quantity, reference_date=reference,
-        instrument_id=instrument.instrument_id if instrument else None,
+        instrument_id=instrument_id,
         listing_id=listing.listing_id if listing else None, side="long" if is_long else None,
         issue=" · ".join(issue for issue in issues if issue) or None, economics=economics,
         warnings=tuple(warnings),
@@ -312,11 +332,12 @@ def _has_holdings_columns(columns: dict[str, int]) -> bool:
     return "quantity" in columns and bool(columns.keys() & {"symbol", "isin", "name"})
 
 
-def _reference_from_filename(filename: str) -> date | None:
+def _reference_from_filename(filename: str, *, english: bool) -> date | None:
     match = re.search(r"(?<!\d)(\d{4}-\d{2}-\d{2}|\d{8})(?=\.csv$)", filename, re.I)
     if match:
         try:
-            return date.fromisoformat(match[1]) if "-" in match[1] else datetime.strptime(match[1], "%d%m%Y").date()
+            return (date.fromisoformat(match[1]) if "-" in match[1]
+                    else datetime.strptime(match[1], "%m%d%Y" if english else "%d%m%Y").date())
         except ValueError:
             pass
     return None
@@ -332,7 +353,9 @@ def read_investing(text: str, filename: str = "") -> InvestingExport:
                 header = next((row for row in reader if any(cell.strip() for cell in row)), [])
         except csv.Error:
             continue
-        if _has_holdings_columns(_columns(header)):
+        columns = _columns(header)
+        if _has_holdings_columns(columns):
+            english = normalize(header[columns["quantity"]]) in {"quantity", "qty", "amount", "shares", "units"}
             break
     else:
         raise ValueError("El CSV Holdings necesita una columna de cantidad y otra de símbolo, nombre o ISIN")
@@ -363,7 +386,8 @@ def read_investing(text: str, filename: str = "") -> InvestingExport:
             if section == "summary" and cells[1].strip() not in {"", "--", "-", "—"}:
                 key = TOTAL_KEYS[label]
                 try:
-                    totals[key] = _money(cells[1].strip()) if key == "market_value" else _total_pnl(cells[1].strip())
+                    parse = _money if key == "market_value" else _total_pnl
+                    totals[key] = parse(cells[1].strip(), english=english)
                 except ValueError:
                     raise ValueError(f"{section_label}, fila {reader.line_num}: total {cells[0]} inválido") from None
             continue
@@ -377,7 +401,7 @@ def read_investing(text: str, filename: str = "") -> InvestingExport:
         if len(cells) != width:
             raise ValueError(f"{section_label}, fila {reader.line_num}: número de columnas inesperado")
         fields = {key: cells[index].strip() for key, index in indexes.items()}
-        row, lot = _read_row(reader.line_num, fields, lot=section == "lots")
+        row, lot = _read_row(reader.line_num, fields, lot=section == "lots", english=english)
         if section == "lots":
             details.append((row, lot))
         else:
@@ -397,12 +421,15 @@ def read_investing(text: str, filename: str = "") -> InvestingExport:
         lots_by_key.setdefault(identity(row), []).append(lot)
     seen: set[tuple] = set()
     rows = []
+    listed_labels = {normalize(row.label) for row in summary if row.exchange}
     with localcontext() as context:
         context.prec = 38
         for row in summary:
             key = identity(row)
             lots = tuple(lots_by_key.get(key, ())) if saw_lots else None
             issue = row.issue
+            if not issue and not row.exchange and normalize(row.label) in listed_labels:
+                issue = "Plaza ambigua para un símbolo repetido en el archivo"
             if not issue and key in seen:
                 issue = "Posición duplicada en el resumen"
             if not issue and lots is not None and sum(lot.quantity for lot in lots) != row.quantity:
@@ -414,7 +441,7 @@ def read_investing(text: str, filename: str = "") -> InvestingExport:
         raise ValueError("Resumen de posiciones: las fechas de referencia deben coincidir")
     reference = next(iter(references), None)
     origin = "csv" if reference else None
-    if not reference and (reference := _reference_from_filename(filename)) is not None:
+    if not reference and (reference := _reference_from_filename(filename, english=english)) is not None:
         origin = "filename"
     if reference:
         rows = [row.model_copy(update={"reference_date": reference}) for row in rows]
