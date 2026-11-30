@@ -111,8 +111,9 @@ def test_english_investing_export_works_without_instrument_catalog(demo, monkeyp
     snapshot = imported["valuation"]
     assert snapshot["positions"][0]["quote_value"] == "3668.80"
     assert snapshot["positions"][1]["base_value"] == "2534.25"
-    assert snapshot["known_value"] == "2534.25"
-    assert snapshot["total_value"] is None and snapshot["status"] == "PARTIAL"
+    assert snapshot["status"] == "COMPLETE"
+    assert Decimal(snapshot["total_value"]).quantize(Decimal("0.01")) == Decimal("16015.15")
+    assert [rate["provider"] for rate in snapshot["fx_observations"]] == ["investing.com"]
     assert snapshot["positions"][0]["price_observation_id"]
     assert counts(path) == (0, 0, 1)
 
@@ -134,8 +135,9 @@ def test_a1_a2_import_prices_totals_and_coverage(demo):
     assert result["source"]["reference_date"] == "2026-11-25"
     assert result["source"]["reference_origin"] == "filename"
     snapshot = result["valuation"]
-    assert snapshot["total_value"] is None and snapshot["valued_positions"] == 0
-    assert not snapshot["fx_observations"]
+    assert snapshot["status"] == "COMPLETE" and snapshot["valued_positions"] == 3
+    assert Decimal(snapshot["total_value"]).quantize(Decimal("0.01")) == Decimal("16320.14")
+    assert [rate["quote_currency"] for rate in snapshot["fx_observations"]] == ["USD"]
     rows = result["imported"]["export"]["rows"]
     assert len(rows) == 3 and sum(len(row["lots"]) for row in rows) == 3
     assert sum(Decimal(row["quote_value"]) for row in snapshot["positions"]) == Decimal("17922.40")
@@ -165,6 +167,8 @@ def test_a1_a2_import_prices_totals_and_coverage(demo):
     assert msft["quantity"] == "2.50000000" and msft["economics"]["average_price"] is None
     assert msft["economics"]["market_value"] is None
     assert Decimal(variant["valuation"]["positions"][1]["quote_value"]) == Decimal("1208.05")
+    # El total y los pesos no cuadran con la cantidad editada: no se deduce FX.
+    assert not variant["valuation"]["fx_observations"] and variant["valuation"]["total_value"] is None
     assert variant["imported"]["export"]["totals"]["daily_pnl"] == {
         "money": {"amount": "-2.15", "currency": "EUR"}, "percentage": "-0.01",
     }
