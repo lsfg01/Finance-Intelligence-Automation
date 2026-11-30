@@ -224,7 +224,8 @@ def valuation_router(database_path: Path) -> APIRouter:
             if not observations:
                 is_market = valuation.max_price_age_days > 0
             mode = "live" if is_market else "simulated"
-        return PortfolioValuationResponse(portfolio=portfolio, valuation=valuation, valuation_mode=mode,
+        return PortfolioValuationResponse(portfolio=store.with_holding_references(portfolio),
+                                          valuation=valuation, valuation_mode=mode,
                                           source=store.get_source(portfolio.snapshot_id), imported=imported)
 
     @router.post("/refresh-prices", status_code=status.HTTP_201_CREATED)
@@ -243,7 +244,7 @@ def valuation_router(database_path: Path) -> APIRouter:
             if not token:
                 raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Falta configurar EODHD_API_TOKEN")
             try:
-                valuation = refresh_market_prices(store, portfolio, token, require_prices=imported is not None)
+                valuation = refresh_market_prices(store, portfolio, token, imported=imported.export if imported else None)
             except MarketCredentialsRejected:
                 raise HTTPException(status.HTTP_502_BAD_GATEWAY, "EODHD rechazó la credencial configurada") from None
             except MarketPricesUnavailable:

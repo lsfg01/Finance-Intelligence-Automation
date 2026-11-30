@@ -4,6 +4,10 @@
 
 La demo de Investing.com está aceptada manualmente. **Importar cartera** guarda las posiciones, los lotes y la valoración del CSV sin consultar proveedores. La divisa base es la del total declarado. La valoración convierte las posiciones con el FX implícito de ese total y, si hay varias divisas, de los pesos relativos. Si los datos no cuadran, deja el total indeterminado. [Detalle](README.md#cargar-carteras-ficticias-desde-el-dashboard). **Actualizar precios** guarda otra valoración a petición. **Analizar cartera** fija la valoración visible y utiliza el worker existente para generar un informe determinista sobre ese snapshot. SQLite conserva las versiones, valoraciones e informes históricos de I0. [Acta de cierre y evidencia](docs/historico/cartera/CIERRE_DEMO_INVESTING.md) · [Uso de la demo](README.md#cargar-carteras-ficticias-desde-el-dashboard).
 
+El refresco de carteras de Investing.com resuelve ticker y mercado en EODHD y usa el ISIN como alternativa. La prueba de API con respuestas simuladas cubre posiciones fuera del catálogo y una cartera guardada con el formato anterior. Se verificaron en vivo la resolución y el precio de SAP en Xetra, Apple en Nasdaq, SPY en NYSE Arca, un fondo europeo por ISIN y oro spot `XAUUSD.FOREX`. Las series que carecen de una valoración directa se muestran como cotizaciones de referencia. [Datos de mercado](README.md#datos-de-mercado).
+
+También se verificó el refresco en vivo de `BTC/USD` con mercado Investing.com y de `.IBEX` como referencia. Ambos se resuelven mediante coincidencias exactas en los catálogos de EODHD. La prueba con los siete símbolos públicos obtuvo seis cotizaciones. `GDAXIEX.DE` exige un identificador adicional para determinar la clase del ETF.
+
 La consulta autenticada de Alpaca Paper y el consumidor definitivo de inteligencia quedan pendientes. El diálogo marca Alpaca Paper como pendiente. Las pruebas de cartera cubren las integraciones simuladas y el CSV nativo de demo se verificó desde el dashboard. [Decisiones de cartera real](docs/arquitectura/DECISIONES_PENDIENTES.md#cartera-real).
 
 ## Siguiente incremento: módulo de fuentes
@@ -11,6 +15,10 @@ La consulta autenticada de Alpaca Paper y el consumidor definitivo de inteligenc
 El [plan y registro de fuentes](docs/arquitectura/PLAN_CODEX_DEMO_FUENTES_Y_EVIDENCIA.md#registro-de-ejecución) recoge los hitos verificados y el punto de reanudación. F4A sella la bandeja por `selection_id`, F5 verifica su uso desde el dashboard y F6 incorpora SEC EDGAR, verificado en vivo para Microsoft. El recorrido de análisis requiere F4B y coordinación con inteligencia.
 
 F7 verificó los umbrales del selector offline. El cierre integral depende de F4B y de comprobar la bandeja visible en el recorrido de análisis. [Acta de F7](docs/arquitectura/ACTA_F7_FUENTES.md)
+
+F8 conserva las referencias por posición y versión y las usa al actualizar noticias. El recorrido de Apple y Orion se verificó desde el dashboard con EDGAR y prensa simulados. [Registro de F8](docs/arquitectura/PLAN_CODEX_DEMO_FUENTES_Y_EVIDENCIA.md#f8-identidad-de-cartera)
+
+F9 incorpora el titular del emisor o un titular elaborado con evidencia literal en 8-K. El recorrido de NVIDIA se verificó con el expediente simulado en navegador y los datos se contrastaron con el expediente oficial. La verificación integral de la bandeja visible en el análisis sigue en F4B. [Registro de F9](docs/arquitectura/PLAN_CODEX_DEMO_FUENTES_Y_EVIDENCIA.md#f9-titulares-con-evidencia-literal)
 
 Para acotar el encargo, parte del pipeline documental previsto y de las decisiones abiertas sobre fuentes, secciones y derechos de uso. Conserva procedencia y fechas de publicación, recuperación y hecho cuando se conozca. El contrato de inteligencia contiene las reglas actuales de evidencia, cita y corte temporal. [Pipeline objetivo](docs/arquitectura/PLAN_ARQUITECTURA.md#pipeline-objetivo-una-ejecución-de-análisis) · [Decisiones pendientes](docs/arquitectura/DECISIONES_PENDIENTES.md#preguntas-de-planificación-inicial) · [Contrato de inteligencia](docs/inteligencia/CONTRATO_DATOS_UNIFICADO.md).
 

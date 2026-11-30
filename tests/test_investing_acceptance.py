@@ -277,6 +277,17 @@ def test_a7_only_refresh_uses_prices_and_preserves_original(demo, monkeypatch):
         def __init__(self, token):
             assert token == "demo-placeholder"
 
+        def exchanges(self):
+            return [{"Code": "US", "OperatingMIC": "XNAS, XNYS"}]
+
+        def search(self, query, *, exchange):
+            assert exchange == "US"
+            return [{"Code": query, "Exchange": "US", "Currency": "USD",
+                     "Type": "ETF" if query == "SPY" else "Common Stock"}]
+
+        def us_listings(self, ticker):
+            return [{"Code": ticker, "Currency": "USD", "Exchange": "NYSE ARCA" if ticker == "SPY" else "NASDAQ"}]
+
         def get_latest(self, *, start, end, symbol, **fields):
             calls.append(symbol)
             if self.fail:

@@ -1,5 +1,7 @@
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
+from io import BytesIO
+import json
 from pathlib import Path
 import socket
 import sys
@@ -14,7 +16,10 @@ from playwright.sync_api import expect, sync_playwright
 from app import db, worker
 from app.main import create_app
 from app.news import jobs
-from app.news.sources import SampleAdapter
+from app.news.edgar import BASE, EdgarClient
+from app.news.edgar_text import archive_folder
+from app.news.identities import SEC_DIRECTORY_URL
+from app.news.sources import Page, SampleAdapter, _sample
 from app.portfolio import routes
 
 
@@ -291,3 +296,148 @@ def test_dashboard_news_history_and_coverage_at_mobile_width(dashboard, monkeypa
             assert conn.execute("SELECT count(*) FROM reports").fetchone()[0] == 0
         browser.close()
     print(f"F5 a 390 px · bandejas S1={s1}, S2={s2}")
+
+
+def test_dashboard_imports_and_updates_news_for_two_new_issuers(dashboard, monkeypatch):
+    address, _, _ = dashboard
+    fixture_dir = CSV.parent
+    calls = []
+
+    class Response(BytesIO):
+        def geturl(self):
+            return calls[-1]
+
+    def transport(request, timeout):
+        url = request.full_url
+        calls.append(url)
+        if url == SEC_DIRECTORY_URL:
+            return Response((fixture_dir / "f8_sec_directory.json").read_bytes())
+        assert url in {f"{BASE}CIK{cik}.json" for cik in ("0000320193", "0001234567")}
+        cik = url.removeprefix(BASE + "CIK").removesuffix(".json")
+        payload = {"cik": int(cik), "filings": {"files": [], "recent": {
+            "form": ["8-K"], "accessionNumber": [f"{cik}-26-000024"], "filingDate": ["2026-11-25"],
+            "acceptanceDateTime": ["2026-11-25T15:00:00Z"],
+        }}}
+        return Response(json.dumps(payload).encode())
+
+    def editorial(self, section, *args):
+        assert section.key == ("investing", "noticias")
+        return Page(entries=(
+            _sample("apple", 26, "news", "Apple presenta nuevos productos"),
+            _sample("orion", 26, "news", "Orion Robotics anuncia nuevos productos"),
+        ))
+
+    edgar = EdgarClient("operador@example.test", transport)
+    monkeypatch.setattr(jobs, "configured_edgar", lambda: edgar)
+    monkeypatch.setattr("app.news.ingestion.configured_edgar", lambda: edgar)
+    monkeypatch.setattr(SampleAdapter, "fetch", editorial)
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page()
+        page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(address + "/") else route.abort())
+        page.goto(address)
+        page.get_by_role("button", name="Importar cartera", exact=True).click()
+        page.get_by_label("Cuenta de Investing.com").fill("Apple y Orion F8")
+        page.get_by_label("CSV de Investing.com Holdings").set_input_files(fixture_dir / "f8_holdings.csv")
+        page.get_by_role("button", name="Vista previa").click()
+        page.get_by_role("button", name="Importar", exact=True).click()
+        news = page.get_by_role("region", name="Noticias")
+        expect(news.locator("#news-portfolio")).to_contain_text("Valoración del CSV")
+        assert calls == []
+        news.get_by_text("Configurar fuentes", exact=True).click()
+        for source in news.locator('input[name="enabled"]').all():
+            source.uncheck()
+        news.get_by_role("checkbox", name="Activar Investing.com · Noticias").check()
+        news.get_by_role("checkbox", name="Activar SEC EDGAR · Presentaciones").check()
+        news.get_by_label("Máximo de noticias").fill("10")
+        news.get_by_role("button", name="Guardar fuentes").click()
+        expect(news.get_by_text("Preferencias guardadas.", exact=False)).to_be_visible()
+        news.get_by_text("Configurar fuentes", exact=True).click()
+        selection = prepare(page, address)
+        for title, excerpt in (("Apple presenta nuevos productos", "Apple"),
+                               ("Orion Robotics anuncia nuevos productos", "Orion Robotics"),
+                               ("Apple Inc. · Presentación 8-K", "0000320193"),
+                               ("Orion Robotics Inc. · Presentación 8-K", "0001234567")):
+            expect(news.get_by_role("heading", name=title, exact=True)).to_be_visible()
+            detail = news.get_by_text(f"Ver evidencia de {title}", exact=True)
+            detail.click()
+            expect(detail.locator("..").locator("blockquote")).to_have_text(excerpt)
+        expect(news.locator("#news-selection > ol > li")).to_have_count(4)
+        assert calls == [SEC_DIRECTORY_URL, BASE + "CIK0000320193.json", BASE + "CIK0001234567.json"]
+        page.reload()
+        expect(page.locator("[data-selection-id]")).to_have_text(selection)
+        expect(news.locator("#news-selection > ol > li")).to_have_count(4)
+        browser.close()
+    print(f"F8 · bandeja {selection} · SEC y canal editorial simulados")
+
+
+def test_dashboard_shows_issuer_headline_dates_and_source_citation(dashboard, monkeypatch):
+    address, _, _ = dashboard
+    calls = []
+    cik, accession = "0001045810", "0001045810-26-000090"
+    folder = archive_folder(cik, accession)
+    primary, exhibit = "nvda-20261122.htm", "nov23pressrelease.htm"
+    title = "NVIDIA Board Reinstates Jensen Huang as President, CEO and Board Director"
+    filings = {"cik": int(cik), "filings": {"files": [], "recent": {
+        "form": ["8-K"], "accessionNumber": [accession], "filingDate": ["2026-11-23"],
+        "acceptanceDateTime": ["2026-11-23T13:57:54Z"], "primaryDocument": [primary],
+    }}}
+    responses = {
+        f"{BASE}CIK{cik}.json": json.dumps(filings).encode(),
+        folder + primary: (CSV.parent / "f9_nvda_primary.htm").read_bytes(),
+        folder + exhibit: (CSV.parent / "f9_nvda_press.htm").read_bytes(),
+    }
+
+    class Response(BytesIO):
+        def __init__(self, url):
+            super().__init__(responses[url])
+            self.url = url
+
+        def geturl(self):
+            return self.url
+
+    def transport(request, timeout):
+        calls.append(request.full_url)
+        return Response(request.full_url)
+
+    edgar = EdgarClient("operador@example.test", transport)
+    monkeypatch.setattr("app.news.ingestion.configured_edgar", lambda: edgar)
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page(viewport={"width": 390, "height": 844})
+        page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(address + "/") else route.abort())
+        page.goto(address)
+        page.get_by_role("button", name="Importar cartera", exact=True).click()
+        page.get_by_label("Cuenta de Investing.com").fill("NVIDIA F9")
+        page.get_by_label("CSV de Investing.com Holdings").set_input_files({
+            "name": "nvda.csv", "mimeType": "text/csv",
+            "buffer": b"Symbol,Name,Exchange,Quantity\nNVDA,NVIDIA,Nasdaq,3\n",
+        })
+        page.get_by_role("button", name="Vista previa").click()
+        page.get_by_role("button", name="Importar", exact=True).click()
+        news = page.get_by_role("region", name="Noticias")
+        expect(news.locator("#news-portfolio")).to_contain_text("Valoración del CSV")
+        news.get_by_text("Configurar fuentes", exact=True).click()
+        for source in news.locator('input[name="enabled"]').all():
+            source.uncheck()
+        news.get_by_role("checkbox", name="Activar SEC EDGAR · Presentaciones").check()
+        news.get_by_role("button", name="Guardar fuentes").click()
+        expect(news.get_by_text("Preferencias guardadas.", exact=False)).to_be_visible()
+        news.get_by_text("Configurar fuentes", exact=True).click()
+        selection = prepare(page, address)
+        card = news.locator("#news-selection > ol > li")
+        expect(card.get_by_role("heading", name=title, exact=True)).to_be_visible()
+        for label in ("Titular del emisor", "Presentada 2026-11-23", "Fecha del hecho 2026-11-22"):
+            expect(card.get_by_text(label, exact=False)).to_be_visible()
+        card.get_by_text(f"Ver evidencia de {title}", exact=True).click()
+        expect(card.locator("blockquote")).to_have_text(title)
+        expect(card.get_by_text("Exhibit 99.1", exact=False)).to_be_visible()
+        expect(card.get_by_role("link", name="Abrir pasaje en SEC EDGAR")).to_have_attribute("href", folder + exhibit)
+        expect(card.get_by_role("link", name="Abrir fuente de la fecha del hecho")).to_have_attribute("href", folder + primary)
+        assert calls == list(responses)
+        page.reload()
+        expect(news.locator("[data-selection-id]")).to_have_text(selection)
+        expect(card.get_by_role("heading", name=title)).to_be_visible()
+        assert calls == list(responses)
+        browser.close()
+    print(f"F9 · bandeja {selection} · expediente SEC simulado")

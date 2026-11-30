@@ -16,12 +16,16 @@ from app.portfolio.models import DomainModel
 from app.portfolio.valuation_store import ValuationSnapshotStore
 
 from .contracts import Coverage, PortfolioScope, Positive, SourceConfig, Window
-from .edgar import EdgarClient, portfolio_ciks
+from .edgar import EdgarClient, EdgarError, configured_edgar, portfolio_ciks
+from .identities import HoldingIdentity, SecDirectory, resolve_edgar, sec_references
 from .ingestion import ingest
-from .relevance import ALIASES_VERSION, portfolio_scope
+from .relevance import ALIASES_VERSION, CATALOG_ALIASES_VERSION, holding_catalog, portfolio_scope
 from .selection import RULES_VERSION, Selection, select
-from .sources import EDGAR_KEY, POLICY_VERSION, Adapter
+from .sources import EDGAR_KEY, LEGACY_POLICY_VERSION, POLICY_VERSION, Adapter
 from .store import NewsStore
+
+
+SEC_DIRECTORY_TTL = timedelta(days=1)
 
 
 class ManualWindow(Window):
@@ -61,6 +65,16 @@ class FrozenSelection(DomainModel):
     rules_version: str
     aliases_version: str
     policy_version: str
+    identities: tuple[HoldingIdentity, ...] | None = None
+    edgar_pending: bool = False
+    edgar_directory_digest: str | None = None
+    edgar_directory_error: str | None = None
+    edgar_gaps: tuple[str, ...] = ()
+
+    def ciks(self) -> tuple[str, ...]:
+        if self.identities is None:
+            return portfolio_ciks(self.portfolio)
+        return tuple(sorted({identity.cik for identity in self.identities if identity.cik}))
 
 
 @dataclass(frozen=True)
@@ -125,7 +139,12 @@ class NewsJobs:
         if not row or row["version"] != evidence.source_config_version:
             raise SelectionConflict("La configuración solicitada ya no está vigente")
         config = SourceConfig.model_validate_json(row["payload_json"])
-        scope = self._portfolio(valuations, request.portfolio_selection)
+        view = self._portfolio(valuations, request.portfolio_selection)
+        recovered = valuations.with_holding_references(view.portfolio)
+        references = {item.position_id: item.references for item in recovered.positions}
+        scope = portfolio_scope(view, references=references)
+        identities = holding_catalog(view, references)
+        edgar_pending = any(channel.enabled and channel.key == EDGAR_KEY for channel in config.channels)
         if scope.valuation_calculated_at > now:
             raise SelectionConflict("La valoración es posterior a la petición")
         manual = isinstance(evidence.window, ManualWindow)
@@ -135,45 +154,103 @@ class NewsJobs:
             window = Window(start=evidence.window.start, end=evidence.window.end)
             channel_windows = ()
         else:
-            window, channel_windows = self._automatic_windows(conn, scope, config, now)
+            window, channel_windows = self._automatic_windows(conn, scope, config, now, ())
         return FrozenSelection(
             portfolio=scope, config=config, window=window, channel_windows=channel_windows,
             requested_at=now, manual=manual, top_k=evidence.top_k or config.top_k,
-            rules_version=RULES_VERSION, aliases_version=ALIASES_VERSION, policy_version=POLICY_VERSION,
+            rules_version=RULES_VERSION, aliases_version=CATALOG_ALIASES_VERSION, policy_version=POLICY_VERSION,
+            identities=identities, edgar_pending=edgar_pending,
         )
 
     @staticmethod
-    def _portfolio(valuations: ValuationSnapshotStore, selection: AnalysisSelection) -> PortfolioScope:
+    def _portfolio(valuations: ValuationSnapshotStore, selection: AnalysisSelection) -> PortfolioAnalysisView:
         portfolio = valuations.portfolio_version(selection.portfolio_id, selection.portfolio_version)
         valuation = valuations.get(selection.valuation_id)
         if portfolio is None or valuation is None or valuation.portfolio_snapshot_id != portfolio.snapshot_id:
             raise SelectionConflict("La valoración no pertenece a la versión seleccionada")
         instruments = {item.instrument_id for item in portfolio.positions}
-        return portfolio_scope(PortfolioAnalysisView(
+        return PortfolioAnalysisView(
             contract_version="1", portfolio=portfolio, valuation=valuation,
             instruments=tuple(item for item in DEMO_INSTRUMENTS if item.instrument_id in instruments),
             listings=tuple(item for item in DEMO_LISTINGS if item.instrument_id in instruments),
-        ))
+        )
 
     @staticmethod
-    def _automatic_windows(conn: Connection, portfolio: PortfolioScope, config: SourceConfig, end: datetime):
+    def _automatic_windows(
+        conn: Connection, portfolio: PortfolioScope, config: SourceConfig, end: datetime, ciks: tuple[str, ...],
+    ):
         initial = end - timedelta(days=config.initial_days)
         rows = conn.execute("""
             SELECT source_id, section, partition, cutoff FROM news_delivered_cutoffs
-            WHERE portfolio_id=? AND portfolio_version=? AND config_version=?
-        """, _delivery_scope(portfolio, config)).fetchall()
+            WHERE portfolio_id=? AND portfolio_version=? AND config_version=? AND cutoff<=?
+        """, (*_delivery_scope(portfolio, config), _timestamp(end))).fetchall()
         cutoffs = {(row["source_id"], row["section"], row["partition"]): datetime.fromisoformat(row["cutoff"])
                    for row in rows}
         windows = []
         for channel in config.channels:
             if channel.enabled and channel.manual_url is None:
-                partitions = portfolio_ciks(portfolio) if channel.key == EDGAR_KEY else ("",)
+                partitions = ciks if channel.key == EDGAR_KEY else ("",)
                 for partition in partitions:
                     start = min(cutoffs.get((*channel.key, partition), initial), end - timedelta(microseconds=1))
                     windows.append(ChannelWindow(source_id=channel.source_id, section=channel.section,
                                                  partition=partition, window=Window(start=start, end=end)))
         window = Window(start=min((item.window.start for item in windows), default=initial), end=end)
         return window, tuple(windows)
+
+    def _directory(self, edgar: EdgarClient | None, refresh: bool) -> SecDirectory | None:
+        with self.store.transaction() as conn:
+            row = conn.execute("""
+                SELECT fetched_at, payload_json FROM news_sec_directories ORDER BY fetched_at DESC, rowid DESC LIMIT 1
+            """).fetchone()
+        now = self.clock()
+        if row and now - datetime.fromisoformat(row["fetched_at"]) < SEC_DIRECTORY_TTL:
+            return SecDirectory.parse(json.loads(row["payload_json"]))
+        if not refresh:
+            return None
+        payload = (edgar or configured_edgar()).fetch_directory()
+        try:
+            directory = SecDirectory.parse(payload)
+        except (ValueError, KeyError, TypeError, AttributeError):
+            raise EdgarError("Directorio SEC EDGAR inválido") from None
+        with self.store.transaction() as conn:
+            conn.execute("""
+                INSERT INTO news_sec_directories VALUES (?, ?, ?)
+                ON CONFLICT(digest) DO UPDATE SET fetched_at=MAX(fetched_at, excluded.fetched_at)
+            """, (directory.digest, _timestamp(self.clock()), json.dumps(payload, ensure_ascii=False)))
+        return directory
+
+    def _freeze_edgar(self, claim: Claim, edgar: EdgarClient | None) -> FrozenSelection | None:
+        frozen = claim.frozen
+        types = {position.position_id: position.asset_type for position in frozen.portfolio.positions}
+        refresh = any(not item.cik and sec_references(item, types[item.position_id]) for item in frozen.identities)
+        error = None
+        try:
+            directory = self._directory(edgar, refresh)
+        except EdgarError as problem:
+            directory, error = None, str(problem)
+        portfolio, identities, gaps = resolve_edgar(frozen.portfolio, frozen.identities, directory)
+        frozen = frozen.model_copy(update={
+            "portfolio": portfolio, "identities": identities, "edgar_pending": False,
+            "edgar_directory_digest": directory.digest if directory else None,
+            "edgar_directory_error": error, "edgar_gaps": () if error else gaps,
+        })
+        with self.store.transaction() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            if not frozen.manual:
+                _, sec_windows = self._automatic_windows(
+                    conn, portfolio, frozen.config, frozen.requested_at, frozen.ciks(),
+                )
+                windows = frozen.channel_windows + tuple(
+                    item for item in sec_windows if (item.source_id, item.section) == EDGAR_KEY
+                )
+                window = Window(start=min((item.window.start for item in windows), default=frozen.window.start),
+                                end=frozen.requested_at)
+                frozen = frozen.model_copy(update={"window": window, "channel_windows": windows})
+            updated = conn.execute("""
+                UPDATE news_selection_jobs SET frozen_json=?
+                WHERE id=? AND status='running' AND claim_token=?
+            """, (frozen.model_dump_json(), claim.selection_id, claim.token))
+            return frozen if updated.rowcount == 1 else None
 
     def claim(self, lease: timedelta = timedelta(minutes=2)) -> Claim | None:
         with self.store.transaction() as conn:
@@ -244,8 +321,13 @@ class NewsJobs:
             if statuses <= {"disabled", "link"}:
                 empty_reason = "manual_links_only" if "link" in statuses else "sources_disabled"
             else:
-                empty_reason = "no_relevant_documents" if "ok" in statuses else "no_new_documents"
-        return {
+                if "ok" in statuses:
+                    empty_reason = "no_relevant_documents"
+                elif frozen.identities is None or any(item["interval"] for item in coverage):
+                    empty_reason = "no_new_documents"
+                else:
+                    empty_reason = "no_resolved_sources"
+        result = {
             "id": row["id"], "status": row["status"], "requested_at": frozen.requested_at.isoformat(),
             "window": frozen.window.model_dump(mode="json"), "top_k": frozen.top_k,
             "portfolio_selection": {
@@ -258,6 +340,9 @@ class NewsJobs:
             "coverage": coverage,
             "evidence": json.loads(row["bundle_json"]) if row["bundle_json"] else None,
         }
+        if row["status"] == "failed" and frozen.edgar_directory_error:
+            result["new_selection_required"] = True
+        return result
 
     def audit(self, selection_id: str) -> dict | None:
         with self.store.transaction() as conn:
@@ -279,19 +364,26 @@ class NewsJobs:
         frozen = claim.frozen
         coverage = ()
         try:
-            if (frozen.rules_version, frozen.aliases_version, frozen.policy_version) != (
-                RULES_VERSION, ALIASES_VERSION, POLICY_VERSION
-            ):
+            if (frozen.rules_version != RULES_VERSION
+                    or frozen.policy_version not in {LEGACY_POLICY_VERSION, POLICY_VERSION}
+                    or frozen.aliases_version not in {ALIASES_VERSION, CATALOG_ALIASES_VERSION}):
                 self.fail(claim, "La versión de selección solicitada no está disponible")
                 return claim.selection_id
+            if frozen.edgar_pending:
+                frozen = self._freeze_edgar(claim, edgar)
+                if frozen is None:
+                    return claim.selection_id
             ingress = ingest(
                 self.store, frozen.config, frozen.window, self.clock, adapters, manual=frozen.manual,
                 channel_windows={(item.source_id, item.section, item.partition): item.window
                                  for item in frozen.channel_windows},
-                edgar_ciks=portfolio_ciks(frozen.portfolio), edgar=edgar,
+                edgar_ciks=frozen.ciks(), edgar=edgar,
+                edgar_names={item.cik: item.sec_name for item in frozen.identities or () if item.cik and item.sec_name},
+                edgar_gaps=frozen.edgar_gaps, edgar_directory_error=frozen.edgar_directory_error,
+                policy_version=frozen.policy_version,
             )
             coverage = ingress.coverage
-            queried = [item for item in coverage if item.status not in {"disabled", "link"}]
+            queried = [item for item in coverage if item.interval is not None or item.status in {"failed", "partial"}]
             if queried and all(item.status == "failed" for item in queried):
                 self.fail(claim, "Fallaron todas las fuentes consultables", coverage)
                 return claim.selection_id
@@ -299,6 +391,8 @@ class NewsJobs:
                 selection_id=claim.selection_id, portfolio=frozen.portfolio, config=frozen.config,
                 window=frozen.window, top_k=frozen.top_k, requested_at=frozen.requested_at,
                 sealed_at=self.clock(), ingress=ingress,
+                identities=frozen.identities,
+                policy_version=frozen.policy_version,
             )
             outcome = "partial" if any(item.status in {"failed", "partial"} for item in queried) else (
                 "ready" if result.bundle.cards else "empty"
@@ -310,6 +404,13 @@ class NewsJobs:
                 "counts": asdict(result.counts),
                 "funds_without_components": result.funds_without_components,
                 "positions_without_identity": result.positions_without_identity,
+                "edgar_directory_digest": frozen.edgar_directory_digest,
+                "edgar_identity_matches": [
+                    {"position_id": item.position_id, "cik": item.cik, "source": item.sec_match}
+                    for item in frozen.identities or () if item.cik and any(
+                        channel.enabled and channel.key == EDGAR_KEY for channel in frozen.config.channels
+                    )
+                ],
                 "first_excluded": first.model_dump(mode="json") if first else None,
                 "first_excluded_documents": [
                     document.model_dump(mode="json") for document in ingress.documents

@@ -1,0 +1,5 @@
+Symbol,Name,Exchange,ISIN,Asset ID,Asset Class,Currency,Quantity,Current Price,Market Value,As Of
+AAPL.O,Apple Inc.,Nasdaq,US0378331005,apple-fixture,EQUITY,USD,2,200,400,2026-11-20
+ORBX.B,Orion Robotics Inc.,NYSE,US0000000100,orion-fixture,EQUITY,USD,3,50,150,2026-11-20
+,,,US0000000118,,EQUITY,EUR,1,10,10,2026-11-20
+BTC/USD,Bitcoin,Investing.com,,,CRYPTO,USD,0.01,90000,900,2026-11-20

@@ -1,6 +1,7 @@
-"""Metadatos de presentaciones SEC EDGAR por CIK."""
+"""Presentaciones SEC EDGAR por CIK y texto autorizado del expediente."""
 
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import date, datetime, time, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from functools import lru_cache
@@ -15,6 +16,8 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from pydantic import HttpUrl
 
 from .contracts import DocumentField, PortfolioScope, Window
+from .edgar_text import FilingHTML, archive_document, archive_folder, extract_filing, press_document
+from .identities import SEC_DIRECTORY_URL
 from .sources import EDGAR_ISSUERS, Page, Publication, Section
 
 
@@ -68,24 +71,43 @@ class EdgarClient:
                 self.pause(delay)
             self.next_request = max(self.next_request, self.timer()) + REQUEST_INTERVAL
 
-    def fetch(self, cik: str, filename: str) -> dict:
+    def fetch(self, cik: str, filename: str, *, resolved_cik: str | None = None) -> dict:
         prefix = f"CIK{cik}"
-        if cik not in EDGAR_ISSUERS or not re.fullmatch(rf"{prefix}(?:-submissions-[0-9]+)?\.json", filename):
+        if (not re.fullmatch(r"[0-9]{10}", cik) or (resolved_cik != cik and cik not in EDGAR_ISSUERS)
+                or not re.fullmatch(rf"{prefix}(?:-submissions-[0-9]+)?\.json", filename)):
             raise EdgarError("Destino SEC EDGAR no permitido")
-        request = Request(BASE + filename, headers={"User-Agent": self.user_agent, "Accept": "application/json"})
+        return self._json(BASE + filename)
+
+    def fetch_directory(self) -> dict:
+        return self._json(SEC_DIRECTORY_URL)
+
+    def _json(self, url: str) -> dict:
+        try:
+            data = json.loads(self._read(url, accept="application/json", limit=MAX_RESPONSE_BYTES, timeout=3.0))
+        except (UnicodeError, ValueError):
+            raise EdgarError("Respuesta SEC EDGAR inválida") from None
+        if not isinstance(data, dict):
+            raise EdgarError("Respuesta SEC EDGAR inválida")
+        return data
+
+    def fetch_filing(self, folder: str, href: str) -> tuple[str, bytes]:
+        url = archive_document(folder, href)
+        if not url:
+            raise EdgarError("Documento fuera del expediente SEC EDGAR")
+        return url, self._read(url, accept="text/html", limit=1_500_000, timeout=1.5)
+
+    def _read(self, url: str, *, accept: str, limit: int, timeout: float) -> bytes:
+        request = Request(url, headers={"User-Agent": self.user_agent, "Accept": accept})
         for attempt in range(2):
             self._wait()
             try:
-                with self.transport(request, timeout=3.0) as response:
+                with self.transport(request, timeout=timeout) as response:
                     if response.geturl() != request.full_url:
                         raise EdgarError("Redirección SEC EDGAR rechazada")
-                    body = response.read(MAX_RESPONSE_BYTES + 1)
-                if len(body) > MAX_RESPONSE_BYTES:
+                    body = response.read(limit + 1)
+                if len(body) > limit:
                     raise EdgarError("Respuesta SEC EDGAR demasiado grande")
-                data = json.loads(body)
-                if not isinstance(data, dict):
-                    raise EdgarError("Respuesta SEC EDGAR inválida")
-                return data
+                return body
             except HTTPError as error:
                 with error:
                     if error.code != 429:
@@ -96,8 +118,6 @@ class EdgarClient:
                     self.next_request = max(self.next_request, self.timer() + delay)
                 if attempt or delay > MAX_RETRY_WAIT:
                     raise EdgarError("SEC EDGAR: HTTP 429, consulta aplazada") from None
-            except (UnicodeError, ValueError):
-                raise EdgarError("Respuesta SEC EDGAR inválida") from None
             except OSError as error:
                 if isinstance(error, EdgarError):
                     raise
@@ -130,16 +150,18 @@ def _live_client(contact: str) -> EdgarClient:
 
 
 class EdgarAdapter:
-    def __init__(self, client: EdgarClient, cik: str, forms: tuple[str, ...]):
+    def __init__(self, client: EdgarClient, cik: str, forms: tuple[str, ...], name: str | None = None):
         self.client = client
         self.cik = cik
         self.forms = forms
+        self.name = name or NAMES.get(EDGAR_ISSUERS.get(cik), f"CIK {cik}")
+        self.resolved_cik = cik if name else None
         self.archives: list[str] = []
 
     def fetch(self, section: Section, window: Window, cursor: str | None, page: str | None) -> Page:
         try:
             if page is None:
-                data = self.client.fetch(self.cik, f"CIK{self.cik}.json")
+                data = self.client.fetch(self.cik, f"CIK{self.cik}.json", resolved_cik=self.resolved_cik)
                 if int(data["cik"]) != int(self.cik):
                     raise EdgarError("El CIK de la respuesta SEC EDGAR no coincide")
                 filings = data["filings"]
@@ -152,7 +174,7 @@ class EdgarAdapter:
             else:
                 if not self.archives or page != self.archives.pop(0):
                     raise EdgarError("Página SEC EDGAR fuera del índice")
-                records = self.client.fetch(self.cik, page)
+                records = self.client.fetch(self.cik, page, resolved_cik=self.resolved_cik)
             entries = self._entries(records, window)
         except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
             raise EdgarError("Datos SEC EDGAR incompletos o inválidos") from None
@@ -165,11 +187,14 @@ class EdgarAdapter:
         accessions = records["accessionNumber"]
         filing_dates = records["filingDate"]
         accepted = records.get("acceptanceDateTime", [None] * len(forms))
+        primary = records.get("primaryDocument")
+        if not isinstance(primary, list) or len(primary) != len(forms):
+            primary = [None] * len(forms)
         columns = (forms, accessions, filing_dates, accepted)
         if not all(isinstance(values, list) and len(values) == len(forms) for values in columns):
             raise EdgarError("Columnas SEC EDGAR incompletas")
         result = []
-        for form, accession, filing_date, accepted_at in zip(*columns):
+        for form, accession, filing_date, accepted_at, filename in zip(*columns, primary):
             if not isinstance(form, str) or not form:
                 raise EdgarError("Formulario SEC EDGAR incompleto")
             if form not in self.forms:
@@ -187,11 +212,14 @@ class EdgarAdapter:
                 continue
             if not re.fullmatch(r"[0-9]{10}-[0-9]{2}-[0-9]{6}", accession):
                 raise EdgarError("Número de acceso SEC EDGAR inválido")
-            result.append(self._publication(form, accession, filed, accepted_at, published))
+            publication = self._publication(form, accession, filed, accepted_at, published)
+            if form in {"8-K", "8-K/A"} and isinstance(filename, str) and filename:
+                publication = replace(publication, primary_document=filename)
+            result.append(publication)
         return tuple(result)
 
     def _publication(self, form, accession, filed, accepted_at, published) -> Publication:
-        name = NAMES[EDGAR_ISSUERS[self.cik]]
+        name = self.name
         values = {
             "cik": self.cik, "accessionNumber": accession, "form": form, "filingDate": filed.isoformat(),
             "title": f"{name} · Presentación {form}",
@@ -200,6 +228,46 @@ class EdgarAdapter:
             values["acceptanceDateTime"] = accepted_at
         fields = tuple(DocumentField(name=key, value=value, kind="source_metadata", citable=key != "title")
                        for key, value in values.items())
-        archive = str(int(self.cik)) + "/" + accession.replace("-", "")
-        url = HttpUrl(f"https://www.sec.gov/Archives/edgar/data/{archive}/{accession}-index.htm")
+        url = HttpUrl(archive_folder(self.cik, accession) + f"{accession}-index.htm")
         return Publication(accession, published, form, "en", fields, originator=name, canonical_url=url)
+
+    def enrich(self, publication: Publication, deadline: float) -> Publication:
+        if not publication.primary_document:
+            return publication
+        folder = archive_folder(self.cik, publication.provider_id)
+        try:
+            url, body = self.client.fetch_filing(folder, publication.primary_document)
+            filing = FilingHTML(body)
+        except (EdgarError, ValueError, AssertionError):
+            return publication
+        exhibit = None
+        if monotonic() < deadline and (link := press_document(filing, folder)):
+            try:
+                exhibit_url, exhibit_body = self.client.fetch_filing(folder, link[0])
+                exhibit = (exhibit_url, exhibit_body, link[1])
+            except (EdgarError, ValueError):
+                pass
+        extracted = extract_filing(filing, url, self.name, exhibit)
+        if not extracted:
+            return publication
+        metadata = {
+            "headline_kind": extracted.kind, "evidence_url": extracted.url,
+            "evidence_section": extracted.section, "evidence_sha256": extracted.digest,
+        }
+        event_on = extracted.event_on
+        if event_on and event_on > publication.published_at.date():
+            event_on = None
+        if event_on and extracted.url != url:
+            metadata.update(event_date_url=url, event_date_sha256=filing.digest)
+        fields = tuple(field for field in publication.fields if field.name != "title") + tuple(
+            DocumentField(name=key, value=value, kind="source_metadata", citable=False)
+            for key, value in metadata.items()
+        )
+        if extracted.kind == "original":
+            fields += (DocumentField(name="title", value=extracted.title, kind="original_text", citable=True),)
+        else:
+            fields += (
+                DocumentField(name="title", value=extracted.title, kind="source_metadata", citable=False),
+                DocumentField(name="event_text", value=extracted.excerpt, kind="original_text", citable=True),
+            )
+        return replace(publication, fields=fields, event_on=event_on)

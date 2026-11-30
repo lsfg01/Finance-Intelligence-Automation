@@ -7,8 +7,8 @@ from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from uuid import UUID
 
-from .holdings import HoldingRow, resolve_holding
-from .models import Account
+from .holdings import EXCHANGES, HoldingRow, normalize, resolve_holding
+from .models import Account, HoldingReference
 
 
 PAPER_API = "https://paper-api.alpaca.markets"
@@ -94,9 +94,17 @@ def read_positions(token: str) -> tuple[HoldingRow, ...]:
         instrument, listing, issue = resolve_holding(
             symbol=symbol if asset_class == "us_equity" else "", exchange=exchange or "",
         )
+        optional = {key: item[key] for key in ("name", "isin", "currency")
+                    if isinstance(item.get(key), str) and item[key].strip()}
         rows.append(HoldingRow(
             line=index, label=symbol, exchange=exchange or "", quantity=quantity,
             instrument_id=instrument.instrument_id if instrument and not issue else f"alpaca:{asset_id}:{symbol}",
             listing_id=listing.listing_id if listing else None,
+            name=optional.get("name", ""),
+            reference=HoldingReference(
+                provider="alpaca-paper", provider_id=str(asset_id), original_symbol=symbol, ticker=symbol,
+                exchange=exchange or None, mic=EXCHANGES.get(normalize(exchange or "")),
+                asset_class=asset_class, **optional,
+            ),
         ))
     return tuple(rows)

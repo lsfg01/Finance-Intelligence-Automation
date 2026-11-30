@@ -41,6 +41,8 @@ pytest -q
 - Cálculo de exposición directa/indirecta exacto con `Decimal`, sin mezclar divisas sin FX.
 - Informe persistido e inmutable ligado a versión de cartera, perfil y snapshot documental.
 - Dashboard con importación y selección de carteras de Investing.com Holdings. **Analizar cartera** fija la versión y valoración visibles y genera un informe de prueba en el worker. **Actualizar precios** solicita una nueva valoración de mercado a demanda.
+- **Actualizar noticias** usa las referencias guardadas en la versión visible de la cartera. Las fuentes editoriales de muestra pueden cubrir posiciones fuera de la demo. SEC EDGAR, opcional, usa el directorio oficial para resolver el CIK y muestra por separado las identidades ambiguas, las ventanas sin novedades y los fallos de consulta. [Configuración y verificación](docs/arquitectura/PLAN_CODEX_DEMO_FUENTES_Y_EVIDENCIA.md#f8-identidad-de-cartera)
+- Las tarjetas de 8-K muestran el titular del emisor cuando se puede verificar. También pueden mostrar un titular elaborado a partir del apartado 5.02, con su cita literal, enlace al documento y fecha del hecho si consta. Si el texto resulta insuficiente, la tarjeta muestra el formulario y sus metadatos. [Política documental de EDGAR](docs/arquitectura/PLAN_CODEX_DEMO_FUENTES_Y_EVIDENCIA.md#f9-titulares-con-evidencia-literal)
 
 ## Limitaciones deliberadas de este incremento
 
@@ -118,7 +120,13 @@ En un entorno autorizado para consultar, conservar y mostrar los datos, configur
 
 La valoración de mercado toma la fecha UTC del inicio del refresco. Se usa el último NAV de la clase o cierre diario sin ajustar del listing exacto dentro de los últimos siete días naturales. La fecha efectiva de cada precio se muestra junto a su fuente y puede ser anterior a la fecha de valoración. Para convertir USD a EUR se usa la tasa del BCE de la misma fecha que el precio. El importe conocido suma las posiciones valoradas. Las filas sin datos válidos conservan su motivo y el total queda indeterminado. La pantalla recupera de SQLite la fecha y el modo guardados de la valoración.
 
-Cada refresco de mercado consulta una vez por símbolo resuelto y solicita FX por combinación necesaria de moneda y fecha. La cobertura parcial deja las filas afectadas con `MISSING_PRICE` o `MISSING_FX`. Si el refresco de una cartera importada se queda sin precios utilizables, la API devuelve HTTP 502 y conserva la valoración previa. Consulta el [ADR de proveedor](docs/adr/0001-market-data-provider.md) antes de compartir el acceso o el volumen.
+En las carteras de Investing.com, el refresco busca primero el ticker y mercado del CSV en EODHD. Usa el ISIN como alternativa si está disponible. Verifica la plaza y, cuando consta en el CSV, la moneda de cotización. Solo pide el precio diario cuando identifica una cotización compatible y única. Esto permite refrescar acciones, ETF y fondos europeos fuera del catálogo de la demo. La importación conserva los datos del CSV y puede completarse sin conexión al proveedor.
+
+Los pares de divisas, metales al contado y criptomonedas con un par compatible también admiten el cierre diario de EODHD. Por ejemplo, `XAU/USD` del mercado `FX` se consulta como `XAUUSD.FOREX`. Si EODHD devuelve una serie identificada pero su cotización no basta para calcular el valor de la posición, el dashboard la muestra como referencia y deja el importe indeterminado. Los símbolos que el proveedor publica para otro instrumento se excluyen de la resolución.
+
+Si Investing.com figura como mercado de un par, el refresco verifica el par exacto en el catálogo cripto de EODHD. Para símbolos que empiezan con punto, como `.IBEX`, consulta el catálogo de índices y exige una coincidencia de símbolo, nombre y, cuando consta, moneda.
+
+El refresco solicita FX por combinación necesaria de moneda y fecha. Las filas sin cotización compatible o sin FX muestran su motivo. El adaptador actual convierte de USD a EUR. Si el refresco de una cartera importada se queda sin precios utilizables, la API devuelve HTTP 502 y conserva la valoración previa. Consulta el [ADR de proveedor](docs/adr/0001-market-data-provider.md) antes de compartir el acceso o el volumen.
 
 Para Bitcoin, EODHD publica el par `BTC-EUR.CC`. Se usa como precio indicativo en EUR el cierre de su última barra diaria completa, con corte al día anterior en UTC. [Catálogo de criptomonedas de EODHD](https://eodhd.com/financial-apis/list-supported-crypto-currencies).
 

@@ -12,6 +12,7 @@
   sources_disabled:'Todas las fuentes están desactivadas.',
   manual_links_only:'Las fuentes activas son enlaces de lectura manual.',
   no_new_documents:'Las fuentes consultadas no devolvieron novedades para el periodo.',
+  no_resolved_sources:'Las fuentes activas carecen de una identidad que permita consultarlas.',
   no_relevant_documents:'Ninguna publicación cumple las reglas de selección.',
   identidad_ambigua:'Identidad ambigua', mencion_incidental:'Mención incidental',
   sin_permiso:'Campo sin permiso de cita', sin_relacion_documental:'Sin relación documental',
@@ -224,27 +225,34 @@
     component.instrument_id === item.instrument_id && component.issuer_id === item.issuer_id);
    const composition = component ? ` · ${esc(component.source)} · ${esc(component.as_of)} · ${component.weight == null ?
     'Peso desconocido' : esc(fmt(Number(component.weight)*100)) + ' %'}` : '';
+   const quoteSection = item.evidence.kind === 'original_text' &&
+    record.fields.find(field=>field.name === 'evidence_section')?.value;
+   const quoteUrl = quoteSection && record.fields.find(field=>field.name === 'evidence_url')?.value;
    return `<li><strong>${esc(name)}</strong> · ${esc(label(item.relation))} · ${esc(label(item.role))}${composition}
     <blockquote>${esc(item.evidence.excerpt)}</blockquote>
-    <span class="small muted">${esc(newsTitle(record))} · ${esc(date(record.published_at))} · ${esc(item.evidence.field)}</span></li>`;
+    <span class="small muted">${esc(newsTitle(record))} · ${esc(date(record.published_at))} · ${esc(quoteSection || item.evidence.field)}</span>
+    ${quoteUrl ? link(quoteUrl,'Abrir pasaje en SEC EDGAR') : ''}</li>`;
   }).join('');
   const source = catalog.find(item=>item.source_id === document.source_id && item.section === document.section);
   return `<li value="${card.rank}">
    <h3>${esc(newsTitle(document))}</h3>
    <p class="small muted">${esc(publisher(document.source_id,document.section))} · ${esc(label(document.section))}
     · ${metadata.filingDate ? 'Presentada ' + esc(metadata.filingDate) : esc(date(document.published_at))}
+    ${document.event_on ? ' · Fecha del hecho ' + esc(document.event_on) : ''}
+    ${metadata.headline_kind === 'original' ? ' · Titular del emisor' : ''}
+    ${metadata.headline_kind === 'constructed' ? ' · Titular elaborado a partir del expediente' : ''}
     · ${document.origin === 'sample' ? 'Simulada' : 'Fuente externa'}</p>
    <p>${esc(card.reason)}</p>
    <details class="news-detail"><summary>Ver evidencia de ${esc(newsTitle(document))}</summary>
     ${summary?.citable ? `<blockquote>${esc(summary.value)}</blockquote>` : ''}
     <p class="small muted">Editor: ${esc(document.publisher)}
      ${document.originator ? ' · Autor u origen: ' + esc(document.originator) : ''}</p>
-    <p class="small muted">Recuperada ${esc(date(document.captured_at))}
-     ${document.event_on ? ' · Fecha del hecho: ' + esc(document.event_on) : ''}</p>
+    <p class="small muted">Recuperada ${esc(date(document.captured_at))}</p>
     ${metadata.accessionNumber ? `<p class="small muted">CIK ${esc(metadata.cik)} · Formulario ${esc(metadata.form)}
      · Acceso <code>${esc(metadata.accessionNumber)}</code>
      ${metadata.acceptanceDateTime ? ' · Aceptada ' + esc(date(metadata.acceptanceDateTime)) : ''}</p>` : ''}
     <p class="small muted">Versión documental <code>${esc(document.version_id)}</code></p>
+    ${metadata.evidence_sha256 ? `<p class="small muted">Huella SHA-256 del pasaje fuente <code>${esc(metadata.evidence_sha256)}</code></p>` : ''}
     <ul>${matches}</ul>
     ${others.length ? `<p>Otras publicaciones del grupo</p><ul>${others.map(id=>{
      const other = documents.get(id);
@@ -252,6 +260,7 @@
       ${link(other.canonical_url, 'Abrir original autorizado')}</li>`;
     }).join('')}</ul>` : ''}
     <p>${link(document.canonical_url,'Abrir original autorizado')}
+     ${metadata.event_date_url ? link(metadata.event_date_url,'Abrir fuente de la fecha del hecho') : ''}
      ${source ? link(source.reference_url,'Abrir sección de referencia') : ''}</p>
    </details>
   </li>`;
@@ -264,7 +273,7 @@
    const name = manualUrl ? 'Enlace de lectura' : publisher(row.source_id,row.section);
    return `<li><strong>${esc(name)} · ${esc(label(row.section))}</strong>
    ${row.partition ? ` · CIK ${esc(row.partition)}` : ''}
-   · ${esc(label(row.status))} · ${row.received} recibidas, ${row.admitted} admitidas
+   · ${esc(row.status === 'empty' && !row.interval && row.gaps?.length ? 'Sin cobertura' : label(row.status))} · ${row.received} recibidas, ${row.admitted} admitidas
    ${row.interval ? `<br><span class="small muted">${esc(date(row.interval.start))} a ${esc(date(row.interval.end))}</span>` : ''}
    ${row.status === 'link' ? `<br>${link(manualUrl,'Abrir enlace de lectura')}` : ''}
    ${row.error ? `<br>${esc(row.error)}` : ''}
@@ -309,6 +318,10 @@
     content.innerHTML += discarded.length ? `<ul>${discarded.map(item=>
      `<li><code>${esc(item.document_version_id)}</code> · ${esc(label(item.reason))}</li>`).join('')}</ul>` :
      '<p>No hay candidatos descartados en esta bandeja.</p>';
+    if (record.positions_without_identity?.length) {
+     const names = record.positions_without_identity.map(id=>esc(holdings.get(id) || id));
+     content.innerHTML += `<p>Posiciones sin referencias utilizables para noticias · ${names.join(', ')}</p>`;
+    }
    } catch (error) {
     content.textContent = error.message;
     delete audit.dataset.loaded;
@@ -325,7 +338,7 @@
    }
    if (result.status === 'sealed' || result.status === 'failed') {
     showSelection(result);
-    if (result.status === 'sealed') retry = undefined;
+    if (result.status === 'sealed' || result.new_selection_required) retry = undefined;
     return;
    }
    status(result.status === 'queued' ? 'Noticias en cola…' : 'Preparando noticias…');
@@ -416,7 +429,8 @@
   holdings = new Map((data?.portfolio.positions || []).map(item=>{
    const quote = data?.imported?.export.rows.find(row=>row.instrument_id === item.instrument_id &&
     row.listing_id === item.listing_id);
-   return [item.position_id, quote?.label || item.instrument_id];
+   const reference = item.references?.[0];
+   return [item.position_id, quote?.label || reference?.original_symbol || reference?.name || item.instrument_id];
   }));
   el('news-selection').replaceChildren();
   showHistory();
