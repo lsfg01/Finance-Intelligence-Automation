@@ -12,7 +12,8 @@ def test_preference_versions_catalog_and_conflict(tmp_path, monkeypatch):
     monkeypatch.setattr("app.news.sources.SampleAdapter.fetch", lambda *args: 1 / 0)
     with TestClient(create_app(path)) as client:
         catalog = client.get("/api/sources").raise_for_status().json()
-        assert {entry["source_id"] for entry in catalog["sections"]} == {"investing", "citadel", "a16z", "sequoia"}
+        assert {entry["source_id"] for entry in catalog["sections"]} == {"investing", "citadel", "a16z", "sequoia", "sec"}
+        assert [entry["mode"] for entry in catalog["sections"] if entry["source_id"] == "sec"] == ["live"]
         original = client.get("/api/sources/config").raise_for_status().json()
         assert len(original["channels"]) == 4
         changed = original | {"channels": [

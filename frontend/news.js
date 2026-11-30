@@ -4,7 +4,7 @@
  const storageKey = 'news-selections-v1';
  const labels = {
   'market-insights':'Market Insights', 'news-content':'News & Content', perspective:'Perspective',
-  noticias:'Noticias', analisis:'Análisis', lectura:'Lectura manual', insight:'Mercado',
+  noticias:'Noticias', analisis:'Análisis', lectura:'Lectura manual', insight:'Mercado', edgar:'Presentaciones',
   editorial:'Editorial', investment:'Anuncios de inversión', news:'Noticia', analysis:'Análisis',
   direct:'Directa', composition:'Por composición', theme:'Tema solicitado',
   subject:'Sujeto', participant:'Participante', topic:'Tema',
@@ -83,6 +83,7 @@
    return `<div class="source-fields" data-source="${esc(channel.source_id)}" data-section="${esc(channel.section)}"
      data-manual="${esc(channel.manual_url || '')}">
      <h3>${esc(name)}</h3>
+     ${item.mode === 'live' ? '<p class="small muted">Fuente oficial · La consulta en vivo se habilita en el worker.</p>' : ''}
      <div class="holdings-controls">
        <label><span><input type="checkbox" name="enabled" aria-label="${esc('Activar ' + name)}" ${channel.enabled ? 'checked' : ''}> Activa</span></label>
        ${channel.manual_url ? '' : `<label>Prioridad (0 primero) <input type="number" min="0" step="1" required name="priority"
@@ -212,6 +213,8 @@
  function newsCard(card, documents, components) {
   const document = documents.get(card.representative);
   const summary = document.fields.find(field=>field.name === 'summary');
+  const metadata = Object.fromEntries(document.fields.filter(field=>field.kind === 'source_metadata')
+   .map(field=>[field.name,field.value]));
   const others = card.document_versions.filter(id=>id !== card.representative);
   const matches = card.relations.map(item=>{
    const record = documents.get(item.document_version_id);
@@ -229,7 +232,8 @@
   return `<li value="${card.rank}">
    <h3>${esc(newsTitle(document))}</h3>
    <p class="small muted">${esc(publisher(document.source_id,document.section))} · ${esc(label(document.section))}
-    · ${esc(date(document.published_at))} · ${document.origin === 'sample' ? 'Simulada' : 'Fuente externa'}</p>
+    · ${metadata.filingDate ? 'Presentada ' + esc(metadata.filingDate) : esc(date(document.published_at))}
+    · ${document.origin === 'sample' ? 'Simulada' : 'Fuente externa'}</p>
    <p>${esc(card.reason)}</p>
    <details class="news-detail"><summary>Ver evidencia de ${esc(newsTitle(document))}</summary>
     ${summary?.citable ? `<blockquote>${esc(summary.value)}</blockquote>` : ''}
@@ -237,6 +241,9 @@
      ${document.originator ? ' · Autor u origen: ' + esc(document.originator) : ''}</p>
     <p class="small muted">Recuperada ${esc(date(document.captured_at))}
      ${document.event_on ? ' · Fecha del hecho: ' + esc(document.event_on) : ''}</p>
+    ${metadata.accessionNumber ? `<p class="small muted">CIK ${esc(metadata.cik)} · Formulario ${esc(metadata.form)}
+     · Acceso <code>${esc(metadata.accessionNumber)}</code>
+     ${metadata.acceptanceDateTime ? ' · Aceptada ' + esc(date(metadata.acceptanceDateTime)) : ''}</p>` : ''}
     <p class="small muted">Versión documental <code>${esc(document.version_id)}</code></p>
     <ul>${matches}</ul>
     ${others.length ? `<p>Otras publicaciones del grupo</p><ul>${others.map(id=>{
@@ -256,6 +263,7 @@
     channel.section === row.section)?.manual_url;
    const name = manualUrl ? 'Enlace de lectura' : publisher(row.source_id,row.section);
    return `<li><strong>${esc(name)} · ${esc(label(row.section))}</strong>
+   ${row.partition ? ` · CIK ${esc(row.partition)}` : ''}
    · ${esc(label(row.status))} · ${row.received} recibidas, ${row.admitted} admitidas
    ${row.interval ? `<br><span class="small muted">${esc(date(row.interval.start))} a ${esc(date(row.interval.end))}</span>` : ''}
    ${row.status === 'link' ? `<br>${link(manualUrl,'Abrir enlace de lectura')}` : ''}

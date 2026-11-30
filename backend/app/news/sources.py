@@ -1,11 +1,15 @@
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Protocol
+from typing import Literal, Protocol
+from pydantic import HttpUrl
 
 from .contracts import Channel, DocumentField, SourceConfig, Window
 
 
 POLICY_VERSION = "1"
+EDGAR_KEY = ("sec", "edgar")
+EDGAR_FORMS = ("8-K", "8-K/A", "10-Q", "10-Q/A")
+EDGAR_ISSUERS = {"0000789019": "MICROSOFT", "0001045810": "NVIDIA"}
 DEMO_CUTOFF = datetime(2026, 11, 27, 10, tzinfo=timezone.utc)
 DEMO_CAPTURE = DEMO_CUTOFF.replace(minute=2)
 
@@ -17,6 +21,7 @@ class Section:
     publisher: str
     reference_url: str
     content_types: tuple[str, ...]
+    mode: Literal["sample", "live"] = "sample"
 
     @property
     def key(self):
@@ -31,11 +36,12 @@ SECTIONS = (
     Section("sequoia", "perspective", "Sequoia Capital", "https://sequoiacap.com/stories", ("perspective",)),
     Section("investing", "noticias", "Investing.com", "https://www.investing.com/news/", ("news",)),
     Section("investing", "analisis", "Investing.com", "https://www.investing.com/analysis/", ("analysis",)),
+    Section(*EDGAR_KEY, "SEC EDGAR", "https://www.sec.gov/edgar/search/", EDGAR_FORMS, "live"),
 )
 CATALOG = {item.key: item for item in SECTIONS}
 DEFAULT_CONFIG = SourceConfig(version=1, channels=tuple(
     Channel(source_id=item.source_id, section=item.section, content_types=item.content_types)
-    for item in SECTIONS if item.section != "analisis"
+    for item in SECTIONS if item.mode == "sample" and item.section != "analisis"
 ))
 
 
@@ -58,6 +64,7 @@ class Publication:
     fields: tuple[DocumentField, ...]
     originator: str | None = None
     fact_ref: str | None = None
+    canonical_url: HttpUrl | None = None
 
 
 @dataclass(frozen=True)

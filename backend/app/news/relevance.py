@@ -8,6 +8,7 @@ from app.portfolio.models import AssetType
 from .contracts import (
     CompositionMembership, DocumentVersion, Locator, PortfolioScope, PositionIdentity, Relation,
 )
+from .sources import EDGAR_ISSUERS, EDGAR_KEY
 
 
 ALIASES_VERSION = "1"
@@ -80,8 +81,11 @@ def resolve(document: DocumentVersion, portfolio: PortfolioScope, themes: tuple[
             reasons.add("sin_permiso")
             continue
         if field.kind == "source_metadata":
-            if field.name == "issuer_id":
-                _attach(relations, field.value, "subject", "identidad_estructurada", Locator(
+            entity = field.value if field.name == "issuer_id" else None
+            if (document.source_id, document.section) == EDGAR_KEY and field.name == "cik":
+                entity = EDGAR_ISSUERS.get(field.value)
+            if entity:
+                _attach(relations, entity, "subject", "identidad_estructurada", Locator(
                     kind=field.kind, field=field.name, excerpt=field.value,
                 ), document, portfolio, positions)
             continue

@@ -16,10 +16,11 @@ from app.portfolio.models import DomainModel
 from app.portfolio.valuation_store import ValuationSnapshotStore
 
 from .contracts import Coverage, PortfolioScope, Positive, SourceConfig, Window
+from .edgar import EdgarClient, portfolio_ciks
 from .ingestion import ingest
 from .relevance import ALIASES_VERSION, portfolio_scope
 from .selection import RULES_VERSION, Selection, select
-from .sources import POLICY_VERSION, Adapter
+from .sources import EDGAR_KEY, POLICY_VERSION, Adapter
 from .store import NewsStore
 
 
@@ -45,6 +46,7 @@ class SelectionRequest(DomainModel):
 class ChannelWindow(DomainModel):
     source_id: str
     section: str
+    partition: str = ""
     window: Window
 
 
@@ -157,16 +159,19 @@ class NewsJobs:
     def _automatic_windows(conn: Connection, portfolio: PortfolioScope, config: SourceConfig, end: datetime):
         initial = end - timedelta(days=config.initial_days)
         rows = conn.execute("""
-            SELECT source_id, section, cutoff FROM news_delivered_cutoffs
-            WHERE portfolio_id=? AND portfolio_version=? AND config_version=? AND partition=''
+            SELECT source_id, section, partition, cutoff FROM news_delivered_cutoffs
+            WHERE portfolio_id=? AND portfolio_version=? AND config_version=?
         """, _delivery_scope(portfolio, config)).fetchall()
-        cutoffs = {(row["source_id"], row["section"]): datetime.fromisoformat(row["cutoff"]) for row in rows}
+        cutoffs = {(row["source_id"], row["section"], row["partition"]): datetime.fromisoformat(row["cutoff"])
+                   for row in rows}
         windows = []
         for channel in config.channels:
             if channel.enabled and channel.manual_url is None:
-                start = min(cutoffs.get(channel.key, initial), end - timedelta(microseconds=1))
-                windows.append(ChannelWindow(source_id=channel.source_id, section=channel.section,
-                                             window=Window(start=start, end=end)))
+                partitions = portfolio_ciks(portfolio) if channel.key == EDGAR_KEY else ("",)
+                for partition in partitions:
+                    start = min(cutoffs.get((*channel.key, partition), initial), end - timedelta(microseconds=1))
+                    windows.append(ChannelWindow(source_id=channel.source_id, section=channel.section,
+                                                 partition=partition, window=Window(start=start, end=end)))
         window = Window(start=min((item.window.start for item in windows), default=initial), end=end)
         return window, tuple(windows)
 
@@ -266,7 +271,8 @@ class NewsJobs:
             raise SelectionConflict("La selección todavía no tiene auditoría sellada")
         return json.loads(row["audit_json"])
 
-    def process_one(self, adapters: Mapping[tuple[str, str], Adapter] | None = None) -> str | None:
+    def process_one(self, adapters: Mapping[tuple[str, str], Adapter] | None = None,
+                    *, edgar: EdgarClient | None = None) -> str | None:
         claim = self.claim()
         if claim is None:
             return None
@@ -280,7 +286,9 @@ class NewsJobs:
                 return claim.selection_id
             ingress = ingest(
                 self.store, frozen.config, frozen.window, self.clock, adapters, manual=frozen.manual,
-                channel_windows={(item.source_id, item.section): item.window for item in frozen.channel_windows},
+                channel_windows={(item.source_id, item.section, item.partition): item.window
+                                 for item in frozen.channel_windows},
+                edgar_ciks=portfolio_ciks(frozen.portfolio), edgar=edgar,
             )
             coverage = ingress.coverage
             queried = [item for item in coverage if item.status not in {"disabled", "link"}]

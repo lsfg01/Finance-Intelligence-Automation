@@ -99,6 +99,12 @@ class DocumentVersion(DomainModel):
     field_hash: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     fields: tuple[DocumentField, ...]
 
+    @property
+    def partition(self) -> str | None:
+        if self.origin == "external" and (self.source_id, self.section) == ("sec", "edgar"):
+            return next((item.value for item in self.fields if item.name == "cik"), None)
+        return None
+
     @staticmethod
     def hash_fields(fields: tuple[DocumentField, ...]) -> str:
         data = [item.model_dump(mode="json") for item in sorted(fields, key=lambda item: item.name)]
@@ -245,7 +251,7 @@ class EvidenceBundleV1(DomainModel):
             raise ValueError("Grupos duplicados")
         channels = {channel.key: channel for channel in self.configuration.channels}
         admitted = {
-            (item.source_id, item.section, item.mode) for item in self.coverage
+            (item.source_id, item.section, item.mode, item.partition) for item in self.coverage
             if item.status in {"ok", "partial"} and item.mode in {"sample", "live"}
         }
         if {(item.source_id, item.section) for item in self.coverage} != channels.keys():
@@ -265,7 +271,7 @@ class EvidenceBundleV1(DomainModel):
             key = document.source_id, document.section
             channel = channels.get(key)
             mode = "sample" if document.origin == "sample" else "live"
-            if (not channel or not channel.enabled or (*key, mode) not in admitted
+            if (not channel or not channel.enabled or (*key, mode, document.partition) not in admitted
                     or document.language not in self.configuration.languages
                     or (channel.content_types and document.content_type not in channel.content_types)):
                 raise ValueError("Documento fuera de configuración o cobertura")

@@ -18,6 +18,8 @@ services:
     environment:
       DB_PATH: /data/portfolio.sqlite3
       INTELLIGENCE_PROVIDER: ${INTELLIGENCE_PROVIDER:-mock}
+      ENABLE_LIVE_EDGAR: ${ENABLE_LIVE_EDGAR:-0}
+      EDGAR_CONTACT: ${EDGAR_CONTACT:-}
       INTELLIGENCE_MODEL: ${INTELLIGENCE_MODEL:-qwen3:1.7b}
       OLLAMA_HOST: ollama:11434
     volumes:

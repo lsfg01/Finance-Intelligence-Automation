@@ -116,7 +116,7 @@ def select(
     requested_at: datetime, sealed_at: datetime, ingress: IngestionResult, top_k: int | None = None,
 ) -> Selection:
     channels = {item.key: item for item in config.channels if item.enabled and item.manual_url is None}
-    allowed = {(row.source_id, row.section, row.mode) for row in ingress.coverage
+    allowed = {(row.source_id, row.section, row.mode, row.partition) for row in ingress.coverage
                if row.status in {"ok", "partial"} and row.mode in {"sample", "live"}}
     audit = []
     latest = {}
@@ -124,7 +124,7 @@ def select(
     for document in sorted(ingress.documents, key=lambda doc: (doc.captured_at, doc.version_id), reverse=True):
         key = document.source_id, document.section
         mode = "sample" if document.origin == "sample" else "live"
-        if (*key, mode) not in allowed or key not in channels:
+        if (*key, mode, document.partition) not in allowed or key not in channels:
             continue
         if not window.start < document.published_at <= window.end or document.captured_at > sealed_at:
             audit.append(AuditEntry(document.version_id, "excluded", "fuera_de_corte"))
