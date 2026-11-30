@@ -241,7 +241,7 @@ def valuation_router(database_path: Path) -> APIRouter:
             if not token:
                 raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Falta configurar EODHD_API_TOKEN")
             try:
-                valuation = refresh_market_prices(store, portfolio, token, require_prices=imported is not None)
+                valuation = refresh_market_prices(store, portfolio, token, imported=imported.export if imported else None)
             except MarketCredentialsRejected:
                 raise HTTPException(status.HTTP_502_BAD_GATEWAY, "EODHD rechazó la credencial configurada") from None
             except MarketPricesUnavailable:

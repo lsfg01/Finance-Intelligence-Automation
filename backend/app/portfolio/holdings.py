@@ -80,6 +80,9 @@ class HoldingRow(DomainModel):
     economics: HoldingEconomics | None = None
     lots: tuple[HoldingLot, ...] | None = None
     warnings: tuple[str, ...] = ()
+    ticker: str | None = None
+    isin: str | None = None
+    currency: Currency | None = None
 
 
 class InvestingExport(DomainModel):
@@ -106,7 +109,6 @@ HEADERS = {
 }
 
 NAME_ALIASES = {"microsoft corp": "microsoft", "microsoft corporation": "microsoft"}
-INVESTING_SYMBOLS = {"MSFT.O": "MSFT", "NVDA.O": "NVDA"}
 INVESTING_EXCHANGES = {("SPY", "nyse"): "NYSE Arca"}
 POSITION_SECTIONS = {"resumen de posiciones", "positions summary", "position summary", "open positions summary",
                      "posiciones abiertas", "open positions"}
@@ -137,11 +139,19 @@ ECONOMIC_HEADERS = {
 EXCHANGES = {
     "nasdaq": "XNAS", "nasdaqgs": "XNAS", "nasdaq global select": "XNAS",
     "nasdaq global select market": "XNAS", "xnas": "XNAS",
-    "xetra": "XETR", "xetr": "XETR",
+    "xetra": "XETR", "xetr": "XETR", "etr": "XETR",
     "london": "XLON", "lse": "XLON", "londres": "XLON", "xlon": "XLON",
     "madrid": "XMAD", "bolsa de madrid": "XMAD", "xmad": "XMAD",
     "nyse arca": "ARCX", "nysearca": "ARCX", "arca": "ARCX", "arcx": "ARCX",
+    "nyse": "XNYS", "xnys": "XNYS",
 }
+
+
+def investing_ticker(symbol: str, exchange: str) -> str:
+    ticker = symbol.upper()
+    if EXCHANGES.get(normalize(exchange)) == "XNAS":
+        return ticker.removesuffix(".O")
+    return ticker
 
 
 def resolve_holding(
@@ -253,7 +263,7 @@ def _read_row(line: int, fields: dict[str, str], *, lot: bool, english: bool) ->
     except ValueError:
         quantity = None
     exchange, symbol, name = (fields.get(key, "") for key in ("exchange", "symbol", "name"))
-    ticker = INVESTING_SYMBOLS.get(symbol.upper(), symbol)
+    ticker = investing_ticker(symbol, exchange)
     instrument, listing, unmapped = resolve_holding(
         symbol=ticker, exchange=INVESTING_EXCHANGES.get((ticker.upper(), normalize(exchange)), exchange),
         currency=fields.get("currency", ""), isin=fields.get("isin", ""), name=name,
@@ -306,6 +316,9 @@ def _read_row(line: int, fields: dict[str, str], *, lot: bool, english: bool) ->
                 context.prec = 38
                 if abs(quantity * price.amount - value.amount) > Decimal("0.01"):
                     warnings.append("El valor declarado difiere de cantidad por precio actual")
+    quote_currency = fields.get("currency", "").upper()
+    if not quote_currency:
+        quote_currency = economics.current_price.currency if economics and economics.current_price else currency
     return HoldingRow(
         line=line, label=label, name=name, exchange=exchange,
         quantity=quantity, reference_date=reference,
@@ -313,6 +326,8 @@ def _read_row(line: int, fields: dict[str, str], *, lot: bool, english: bool) ->
         listing_id=listing.listing_id if listing else None, side="long" if is_long else None,
         issue=" · ".join(issue for issue in issues if issue) or None, economics=economics,
         warnings=tuple(warnings),
+        ticker=symbol, isin=fields.get("isin", "").upper() or None,
+        currency=quote_currency if quote_currency and re.fullmatch(r"[A-Z]{3}", quote_currency) else None,
     ), detail
 
 

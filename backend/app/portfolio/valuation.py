@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from decimal import ROUND_HALF_EVEN, Context, Decimal, localcontext
 from enum import StrEnum
@@ -36,6 +37,7 @@ class PositionIssue(StrEnum):
     UNKNOWN_INSTRUMENT = "UNKNOWN_INSTRUMENT"
     MISSING_DECLARED_VALUE = "MISSING_DECLARED_VALUE"
     UNSUPPORTED_ASSET = "UNSUPPORTED_ASSET"
+    REFERENCE_PRICE_ONLY = "REFERENCE_PRICE_ONLY"
     AMBIGUOUS_LISTING = "AMBIGUOUS_LISTING"
     MISSING_LISTING = "MISSING_LISTING"
     INVALID_LISTING = "INVALID_LISTING"
@@ -55,6 +57,13 @@ class PositionValuation(DomainModel):
     price_observation_id: NonEmpty | None = None
     fx_observation_id: NonEmpty | None = None
     issue: PositionIssue | None = None
+
+
+@dataclass(frozen=True)
+class ResolvedMarketPrice:
+    listing_id: str | None
+    currency: str
+    price_type: PriceType
 
 
 class ValuationSnapshot(DomainModel):
@@ -160,6 +169,7 @@ def value_portfolio(
     max_price_age_days: int = 0,
     listed_price_type: PriceType = PriceType.EOD_CLOSE,
     declared_values: Mapping[str, tuple[Decimal, str]] | None = None,
+    resolved_prices: Mapping[str, ResolvedMarketPrice] | None = None,
 ) -> ValuationSnapshot:
     """Valora una cartera congelada con las observaciones disponibles en el corte."""
     if calculated_at.utcoffset() != timezone.utc.utcoffset(None):
@@ -213,30 +223,35 @@ def value_portfolio(
                 )
             if instrument is None or instrument.asset_type not in {AssetType.EQUITY, AssetType.ETF}:
                 return PositionValuation(position=position, issue=PositionIssue.MISSING_DECLARED_VALUE)
-        if instrument is None:
-            return PositionValuation(position=position, issue=PositionIssue.UNKNOWN_INSTRUMENT)
-        listing = listings_by_id.get(position.listing_id) if position.listing_id else None
-        if position.listing_id and (listing is None or listing.instrument_id != instrument.instrument_id):
-            return PositionValuation(position=position, issue=PositionIssue.INVALID_LISTING)
-
-        if instrument.asset_type in LISTED_ASSETS:
-            if listing is None:
+        resolved = (resolved_prices or {}).get(position.position_id)
+        if resolved is not None:
+            listing_id = resolved.listing_id
+            price_type, expected_currency = resolved.price_type, resolved.currency
+        else:
+            if instrument is None:
+                return PositionValuation(position=position, issue=PositionIssue.UNKNOWN_INSTRUMENT)
+            listing_id = position.listing_id
+            listing = listings_by_id.get(position.listing_id) if position.listing_id else None
+            if position.listing_id and (listing is None or listing.instrument_id != instrument.instrument_id):
+                return PositionValuation(position=position, issue=PositionIssue.INVALID_LISTING)
+            if instrument.asset_type in LISTED_ASSETS and listing is None:
                 issue = (
                     PositionIssue.AMBIGUOUS_LISTING
                     if len(listings_by_instrument[instrument.instrument_id]) > 1
                     else PositionIssue.MISSING_LISTING
                 )
                 return PositionValuation(position=position, issue=issue)
-            price_type, expected_currency = listed_price_type, listing.currency
-        else:
-            price_type = UNLISTED_PRICE_TYPES.get(instrument.asset_type)
-            if price_type is None:
-                return PositionValuation(position=position, issue=PositionIssue.UNSUPPORTED_ASSET)
-            if listing is not None:
-                return PositionValuation(position=position, issue=PositionIssue.INVALID_LISTING)
-            expected_currency = instrument.share_class_currency
+            if instrument.asset_type in LISTED_ASSETS:
+                price_type, expected_currency = listed_price_type, listing.currency
+            else:
+                price_type = UNLISTED_PRICE_TYPES.get(instrument.asset_type)
+                if price_type is None:
+                    return PositionValuation(position=position, issue=PositionIssue.UNSUPPORTED_ASSET)
+                if listing is not None:
+                    return PositionValuation(position=position, issue=PositionIssue.INVALID_LISTING)
+                expected_currency = instrument.share_class_currency
 
-        candidates = prices_by_key[instrument.instrument_id, position.listing_id, price_type]
+        candidates = prices_by_key[position.instrument_id, listing_id, price_type]
         if not candidates:
             return PositionValuation(position=position, issue=PositionIssue.MISSING_PRICE)
         compatible = [price for price in candidates if expected_currency in (None, price.currency)]
@@ -248,6 +263,9 @@ def value_portfolio(
         price = _latest(fresh, _price_rank)
         if price is None:
             return PositionValuation(position=position, issue=PositionIssue.AMBIGUOUS_PRICE)
+        if price_type == PriceType.REFERENCE:
+            return PositionValuation(position=position, price_observation_id=price.observation_id,
+                                     issue=PositionIssue.REFERENCE_PRICE_ONLY)
 
         quote_value = position.quantity * price.value
         quote_details = {
