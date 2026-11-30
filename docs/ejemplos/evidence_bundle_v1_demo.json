@@ -1,0 +1,167 @@
+{
+  "schema_version": "1",
+  "selection_id": "demo-evidence",
+  "portfolio": {
+    "portfolio_id": "cartera-demo",
+    "portfolio_version": 1,
+    "valuation_id": "csv-demo",
+    "valuation_as_of": "2026-11-25",
+    "valuation_calculated_at": "2026-11-26T12:00:00Z",
+    "positions": [
+      {
+        "position_id": "P-SPY",
+        "instrument_id": "E04",
+        "issuer_id": null,
+        "asset_type": "ETF"
+      },
+      {
+        "position_id": "P-MSFT",
+        "instrument_id": "A02",
+        "issuer_id": "MICROSOFT",
+        "asset_type": "EQUITY"
+      },
+      {
+        "position_id": "P-NVDA",
+        "instrument_id": "A03",
+        "issuer_id": "NVIDIA",
+        "asset_type": "EQUITY"
+      }
+    ],
+    "components": []
+  },
+  "configuration": {
+    "version": 1,
+    "channels": [
+      {
+        "source_id": "investing",
+        "section": "noticias",
+        "enabled": true,
+        "priority": 0,
+        "content_types": [
+          "news"
+        ],
+        "manual_url": null
+      }
+    ],
+    "themes": [],
+    "languages": [
+      "es",
+      "en"
+    ],
+    "top_k": 5,
+    "initial_days": 7
+  },
+  "window": {
+    "start": "2026-11-20T10:00:00Z",
+    "end": "2026-11-27T10:00:00Z"
+  },
+  "top_k": 5,
+  "requested_at": "2026-11-27T10:00:00Z",
+  "sealed_at": "2026-11-27T10:05:00Z",
+  "rules_version": "1",
+  "aliases_version": "1",
+  "policy_version": "1",
+  "coverage": [
+    {
+      "source_id": "investing",
+      "section": "noticias",
+      "partition": null,
+      "mode": "sample",
+      "status": "ok",
+      "interval": {
+        "start": "2026-11-20T10:00:00Z",
+        "end": "2026-11-27T10:00:00Z"
+      },
+      "received": 1,
+      "admitted": 1,
+      "late": 0,
+      "error": null,
+      "gaps": []
+    }
+  ],
+  "documents": [
+    {
+      "document_id": "demo:D01",
+      "version_id": "D01-v1",
+      "source_id": "investing",
+      "section": "noticias",
+      "publisher": "Equipo de demo",
+      "originator": null,
+      "canonical_url": null,
+      "local_ref": "D01",
+      "content_type": "news",
+      "origin": "sample",
+      "language": "es",
+      "published_at": "2026-11-26T09:00:00Z",
+      "captured_at": "2026-11-27T10:02:00Z",
+      "event_on": null,
+      "fact_ref": null,
+      "field_hash": "9505e8672809a4b5fca3d88d51313cd57d45a5c8ea867ad5c91aa75dd9d4c44f",
+      "fields": [
+        {
+          "name": "title",
+          "value": "Microsoft y NVIDIA presentan una muestra conjunta",
+          "kind": "fixture_text",
+          "citable": true
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "group_id": "demo:D01",
+      "rank": 1,
+      "representative": "D01-v1",
+      "document_versions": [
+        "D01-v1"
+      ],
+      "relations": [
+        {
+          "document_version_id": "D01-v1",
+          "relation": "direct",
+          "position_id": "P-MSFT",
+          "instrument_id": "A02",
+          "issuer_id": "MICROSOFT",
+          "theme": null,
+          "composition_id": null,
+          "role": "subject",
+          "reason_code": "issuer_is_subject_in_title",
+          "evidence": {
+            "kind": "fixture_text",
+            "field": "title",
+            "excerpt": "Microsoft",
+            "start": 0,
+            "end": 9
+          }
+        },
+        {
+          "document_version_id": "D01-v1",
+          "relation": "direct",
+          "position_id": "P-NVDA",
+          "instrument_id": "A03",
+          "issuer_id": "NVIDIA",
+          "theme": null,
+          "composition_id": null,
+          "role": "subject",
+          "reason_code": "issuer_is_subject_in_title",
+          "evidence": {
+            "kind": "fixture_text",
+            "field": "title",
+            "excerpt": "NVIDIA",
+            "start": 12,
+            "end": 18
+          }
+        }
+      ],
+      "order_key": {
+        "relation_class": 0,
+        "evidence_strength": 0,
+        "source_priority": 0,
+        "published_at": "2026-11-26T09:00:00Z",
+        "stable_id": "D01-v1"
+      },
+      "reason": "Relacion directa con dos posiciones por el titular.",
+      "grouping_rule": null
+    }
+  ]
+}

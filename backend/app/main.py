@@ -8,6 +8,8 @@ from fastapi.responses import FileResponse
 from . import db
 from .intelligence.portfolio_test import AnalysisSelection
 from .models import Portfolio, Profile
+from .news.routes import source_router
+from .news.store import NewsStore
 from .portfolio.routes import valuation_router
 
 def frontend_path() -> Path:
@@ -18,14 +20,17 @@ def frontend_path() -> Path:
 
 def create_app(database_path: str | None = None) -> FastAPI:
     path = database_path or db.db_path()
+    news_store = NewsStore(path)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         db.init_db(path)
+        news_store.initialize()
         yield
 
     app = FastAPI(title="Analisis de inversiones - demo", version="0.1.0", lifespan=lifespan)
     app.include_router(valuation_router(Path(path)))
+    app.include_router(source_router(news_store))
 
     @app.get("/")
     def home():

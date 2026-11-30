@@ -1,0 +1,982 @@
+{
+  "$defs": {
+    "AssetType": {
+      "enum": [
+        "EQUITY",
+        "ETF",
+        "MUTUAL_FUND",
+        "BOND",
+        "ETC_ETN",
+        "CRYPTO",
+        "CASH",
+        "OTHER"
+      ],
+      "title": "AssetType",
+      "type": "string"
+    },
+    "Channel": {
+      "additionalProperties": false,
+      "properties": {
+        "source_id": {
+          "minLength": 1,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "section": {
+          "minLength": 1,
+          "title": "Section",
+          "type": "string"
+        },
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "priority": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Priority",
+          "type": "integer"
+        },
+        "content_types": {
+          "default": [],
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Content Types",
+          "type": "array"
+        },
+        "manual_url": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "maxLength": 2083,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Manual Url"
+        }
+      },
+      "required": [
+        "source_id",
+        "section"
+      ],
+      "title": "Channel",
+      "type": "object"
+    },
+    "CompositionMembership": {
+      "additionalProperties": false,
+      "properties": {
+        "composition_id": {
+          "minLength": 1,
+          "title": "Composition Id",
+          "type": "string"
+        },
+        "instrument_id": {
+          "minLength": 1,
+          "title": "Instrument Id",
+          "type": "string"
+        },
+        "issuer_id": {
+          "minLength": 1,
+          "title": "Issuer Id",
+          "type": "string"
+        },
+        "as_of": {
+          "format": "date",
+          "title": "As Of",
+          "type": "string"
+        },
+        "retrieved_at": {
+          "format": "date-time",
+          "title": "Retrieved At",
+          "type": "string"
+        },
+        "source": {
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "weight": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "ge": 0,
+              "le": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weight"
+        }
+      },
+      "required": [
+        "composition_id",
+        "instrument_id",
+        "issuer_id",
+        "as_of",
+        "retrieved_at",
+        "source"
+      ],
+      "title": "CompositionMembership",
+      "type": "object"
+    },
+    "Coverage": {
+      "additionalProperties": false,
+      "properties": {
+        "source_id": {
+          "minLength": 1,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "section": {
+          "minLength": 1,
+          "title": "Section",
+          "type": "string"
+        },
+        "partition": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Partition"
+        },
+        "mode": {
+          "enum": [
+            "sample",
+            "live",
+            "link"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "empty",
+            "partial",
+            "failed",
+            "disabled",
+            "link"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "interval": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Window"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "received": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Received",
+          "type": "integer"
+        },
+        "admitted": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Admitted",
+          "type": "integer"
+        },
+        "late": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Late",
+          "type": "integer"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "gaps": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Gaps",
+          "type": "array"
+        }
+      },
+      "required": [
+        "source_id",
+        "section",
+        "mode",
+        "status"
+      ],
+      "title": "Coverage",
+      "type": "object"
+    },
+    "DocumentField": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "value": {
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "fixture_text",
+            "original_text",
+            "source_metadata"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "citable": {
+          "title": "Citable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "kind",
+        "citable"
+      ],
+      "title": "DocumentField",
+      "type": "object"
+    },
+    "DocumentVersion": {
+      "additionalProperties": false,
+      "properties": {
+        "document_id": {
+          "minLength": 1,
+          "title": "Document Id",
+          "type": "string"
+        },
+        "version_id": {
+          "minLength": 1,
+          "title": "Version Id",
+          "type": "string"
+        },
+        "source_id": {
+          "minLength": 1,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "section": {
+          "minLength": 1,
+          "title": "Section",
+          "type": "string"
+        },
+        "publisher": {
+          "minLength": 1,
+          "title": "Publisher",
+          "type": "string"
+        },
+        "originator": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Originator"
+        },
+        "canonical_url": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "maxLength": 2083,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Canonical Url"
+        },
+        "local_ref": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Local Ref"
+        },
+        "content_type": {
+          "minLength": 1,
+          "title": "Content Type",
+          "type": "string"
+        },
+        "origin": {
+          "enum": [
+            "sample",
+            "external"
+          ],
+          "title": "Origin",
+          "type": "string"
+        },
+        "language": {
+          "enum": [
+            "es",
+            "en"
+          ],
+          "title": "Language",
+          "type": "string"
+        },
+        "published_at": {
+          "format": "date-time",
+          "title": "Published At",
+          "type": "string"
+        },
+        "captured_at": {
+          "format": "date-time",
+          "title": "Captured At",
+          "type": "string"
+        },
+        "event_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Event On"
+        },
+        "fact_ref": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fact Ref"
+        },
+        "field_hash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Field Hash",
+          "type": "string"
+        },
+        "fields": {
+          "items": {
+            "$ref": "#/$defs/DocumentField"
+          },
+          "title": "Fields",
+          "type": "array"
+        }
+      },
+      "required": [
+        "document_id",
+        "version_id",
+        "source_id",
+        "section",
+        "publisher",
+        "content_type",
+        "origin",
+        "language",
+        "published_at",
+        "captured_at",
+        "field_hash",
+        "fields"
+      ],
+      "title": "DocumentVersion",
+      "type": "object"
+    },
+    "Locator": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "fixture_text",
+            "original_text",
+            "source_metadata"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "field": {
+          "minLength": 1,
+          "title": "Field",
+          "type": "string"
+        },
+        "excerpt": {
+          "minLength": 1,
+          "title": "Excerpt",
+          "type": "string"
+        },
+        "start": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start"
+        },
+        "end": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End"
+        }
+      },
+      "required": [
+        "kind",
+        "field",
+        "excerpt"
+      ],
+      "title": "Locator",
+      "type": "object"
+    },
+    "OrderKey": {
+      "additionalProperties": false,
+      "properties": {
+        "relation_class": {
+          "minimum": 0,
+          "title": "Relation Class",
+          "type": "integer"
+        },
+        "evidence_strength": {
+          "minimum": 0,
+          "title": "Evidence Strength",
+          "type": "integer"
+        },
+        "source_priority": {
+          "minimum": 0,
+          "title": "Source Priority",
+          "type": "integer"
+        },
+        "published_at": {
+          "format": "date-time",
+          "title": "Published At",
+          "type": "string"
+        },
+        "stable_id": {
+          "minLength": 1,
+          "title": "Stable Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "relation_class",
+        "evidence_strength",
+        "source_priority",
+        "published_at",
+        "stable_id"
+      ],
+      "title": "OrderKey",
+      "type": "object"
+    },
+    "PortfolioScope": {
+      "additionalProperties": false,
+      "properties": {
+        "portfolio_id": {
+          "minLength": 1,
+          "title": "Portfolio Id",
+          "type": "string"
+        },
+        "portfolio_version": {
+          "minimum": 1,
+          "title": "Portfolio Version",
+          "type": "integer"
+        },
+        "valuation_id": {
+          "minLength": 1,
+          "title": "Valuation Id",
+          "type": "string"
+        },
+        "valuation_as_of": {
+          "format": "date",
+          "title": "Valuation As Of",
+          "type": "string"
+        },
+        "valuation_calculated_at": {
+          "format": "date-time",
+          "title": "Valuation Calculated At",
+          "type": "string"
+        },
+        "positions": {
+          "items": {
+            "$ref": "#/$defs/PositionIdentity"
+          },
+          "title": "Positions",
+          "type": "array"
+        },
+        "components": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CompositionMembership"
+          },
+          "title": "Components",
+          "type": "array"
+        }
+      },
+      "required": [
+        "portfolio_id",
+        "portfolio_version",
+        "valuation_id",
+        "valuation_as_of",
+        "valuation_calculated_at",
+        "positions"
+      ],
+      "title": "PortfolioScope",
+      "type": "object"
+    },
+    "PositionIdentity": {
+      "additionalProperties": false,
+      "properties": {
+        "position_id": {
+          "minLength": 1,
+          "title": "Position Id",
+          "type": "string"
+        },
+        "instrument_id": {
+          "minLength": 1,
+          "title": "Instrument Id",
+          "type": "string"
+        },
+        "issuer_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Issuer Id"
+        },
+        "asset_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AssetType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "position_id",
+        "instrument_id"
+      ],
+      "title": "PositionIdentity",
+      "type": "object"
+    },
+    "Relation": {
+      "additionalProperties": false,
+      "properties": {
+        "document_version_id": {
+          "minLength": 1,
+          "title": "Document Version Id",
+          "type": "string"
+        },
+        "relation": {
+          "enum": [
+            "direct",
+            "composition",
+            "theme"
+          ],
+          "title": "Relation",
+          "type": "string"
+        },
+        "position_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Position Id"
+        },
+        "instrument_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Instrument Id"
+        },
+        "issuer_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Issuer Id"
+        },
+        "theme": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Theme"
+        },
+        "composition_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Composition Id"
+        },
+        "role": {
+          "enum": [
+            "subject",
+            "participant",
+            "topic"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "reason_code": {
+          "minLength": 1,
+          "title": "Reason Code",
+          "type": "string"
+        },
+        "evidence": {
+          "$ref": "#/$defs/Locator"
+        }
+      },
+      "required": [
+        "document_version_id",
+        "relation",
+        "role",
+        "reason_code",
+        "evidence"
+      ],
+      "title": "Relation",
+      "type": "object"
+    },
+    "SelectionCard": {
+      "additionalProperties": false,
+      "properties": {
+        "group_id": {
+          "minLength": 1,
+          "title": "Group Id",
+          "type": "string"
+        },
+        "rank": {
+          "minimum": 1,
+          "title": "Rank",
+          "type": "integer"
+        },
+        "representative": {
+          "minLength": 1,
+          "title": "Representative",
+          "type": "string"
+        },
+        "document_versions": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Document Versions",
+          "type": "array"
+        },
+        "relations": {
+          "items": {
+            "$ref": "#/$defs/Relation"
+          },
+          "title": "Relations",
+          "type": "array"
+        },
+        "order_key": {
+          "$ref": "#/$defs/OrderKey"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "grouping_rule": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Grouping Rule"
+        }
+      },
+      "required": [
+        "group_id",
+        "rank",
+        "representative",
+        "document_versions",
+        "relations",
+        "order_key",
+        "reason"
+      ],
+      "title": "SelectionCard",
+      "type": "object"
+    },
+    "SourceConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        },
+        "channels": {
+          "items": {
+            "$ref": "#/$defs/Channel"
+          },
+          "title": "Channels",
+          "type": "array"
+        },
+        "themes": {
+          "default": [],
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Themes",
+          "type": "array"
+        },
+        "languages": {
+          "default": [
+            "es",
+            "en"
+          ],
+          "items": {
+            "enum": [
+              "es",
+              "en"
+            ],
+            "type": "string"
+          },
+          "title": "Languages",
+          "type": "array"
+        },
+        "top_k": {
+          "default": 5,
+          "minimum": 1,
+          "title": "Top K",
+          "type": "integer"
+        },
+        "initial_days": {
+          "default": 7,
+          "minimum": 1,
+          "title": "Initial Days",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "version",
+        "channels"
+      ],
+      "title": "SourceConfig",
+      "type": "object"
+    },
+    "Window": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "format": "date-time",
+          "title": "Start",
+          "type": "string"
+        },
+        "end": {
+          "format": "date-time",
+          "title": "End",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "Window",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "selection_id": {
+      "minLength": 1,
+      "title": "Selection Id",
+      "type": "string"
+    },
+    "portfolio": {
+      "$ref": "#/$defs/PortfolioScope"
+    },
+    "configuration": {
+      "$ref": "#/$defs/SourceConfig"
+    },
+    "window": {
+      "$ref": "#/$defs/Window"
+    },
+    "top_k": {
+      "minimum": 1,
+      "title": "Top K",
+      "type": "integer"
+    },
+    "requested_at": {
+      "format": "date-time",
+      "title": "Requested At",
+      "type": "string"
+    },
+    "sealed_at": {
+      "format": "date-time",
+      "title": "Sealed At",
+      "type": "string"
+    },
+    "rules_version": {
+      "minLength": 1,
+      "title": "Rules Version",
+      "type": "string"
+    },
+    "aliases_version": {
+      "minLength": 1,
+      "title": "Aliases Version",
+      "type": "string"
+    },
+    "policy_version": {
+      "minLength": 1,
+      "title": "Policy Version",
+      "type": "string"
+    },
+    "coverage": {
+      "items": {
+        "$ref": "#/$defs/Coverage"
+      },
+      "title": "Coverage",
+      "type": "array"
+    },
+    "documents": {
+      "items": {
+        "$ref": "#/$defs/DocumentVersion"
+      },
+      "title": "Documents",
+      "type": "array"
+    },
+    "cards": {
+      "items": {
+        "$ref": "#/$defs/SelectionCard"
+      },
+      "title": "Cards",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "selection_id",
+    "portfolio",
+    "configuration",
+    "window",
+    "top_k",
+    "requested_at",
+    "sealed_at",
+    "rules_version",
+    "aliases_version",
+    "policy_version",
+    "coverage",
+    "documents",
+    "cards"
+  ],
+  "title": "EvidenceBundleV1",
+  "type": "object"
+}

@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 import json
 from pathlib import Path
+import socket
 
 import pytest
 from fastapi.testclient import TestClient
@@ -312,6 +313,58 @@ def test_a7_only_refresh_uses_prices_and_preserves_original(demo, monkeypatch):
     assert result["selection"]["valuation_id"] == after["valuation"]["snapshot_id"]
     assert result["declared_valuation_id"] == saved["valuation_id"]
     assert next(row for row in result["direct_positions"] if row["ticker"] == "MSFT")["weight_source"] == "calculated"
+
+
+def test_sources_baseline_import_refresh_analyze_original(demo, monkeypatch):
+    from app.intelligence.contracts import AnalysisEnvelope
+
+    def local_only(connect):
+        def checked(sock, address):
+            # Windows usa un socket loopback interno al abrir TestClient.
+            if not isinstance(address, tuple) or address[0] not in {"127.0.0.1", "::1"}:
+                pytest.fail("La demo offline intentó abrir una conexión externa")
+            return connect(sock, address)
+        return checked
+
+    monkeypatch.setattr(socket.socket, "connect", local_only(socket.socket.connect))
+    monkeypatch.setattr(socket.socket, "connect_ex", local_only(socket.socket.connect_ex))
+    client, path = demo
+    saved = confirm(client, payload())
+    original = valuation(client, saved)
+    assert counts(path) == (0, 0, 1)
+
+    refreshed = client.post(
+        f"{PREFIX}/refresh-prices",
+        params={"portfolio_id": saved["portfolio_id"], "mode": "simulated"},
+    ).raise_for_status().json()
+    assert refreshed["valuation_mode"] == "simulated"
+    assert refreshed["portfolio"] == original["portfolio"]
+    assert refreshed["valuation"]["snapshot_id"] != saved["valuation_id"]
+    assert refreshed["valuation"]["portfolio_version"] == saved["portfolio_version"]
+    assert counts(path) == (0, 0, 1)
+    with closing(db.connect(str(path))) as conn:
+        assert conn.execute("SELECT COUNT(*) FROM valuation_snapshots").fetchone()[0] == 2
+
+    run = queue(client, saved)
+    assert counts(path) == (1, 0, 1)
+    assert db.process_one(str(path)) == run["id"]
+    assert counts(path) == (1, 1, 1)
+    report_id = client.get(f'/api/analyses/{run["id"]}').json()["report_id"]
+    report = client.get(f"/api/reports/{report_id}").raise_for_status().json()
+    context = PortfolioTestInput.model_validate(report["input_snapshot"]["portfolio_analysis"])
+    assert context.view.valuation.snapshot_id == saved["valuation_id"]
+    assert [doc.document_id for doc in context.documents] == ["DOC-DEMO-001"]
+    assert {p["ticker"]: Decimal(p["quantity"]) for p in report["result"]["direct_positions"]} == {
+        "SPY": 20, "MSFT": 5, "NVDA": 10,
+    }
+
+    legacy = client.post("/api/analyses").raise_for_status().json()
+    assert db.process_one(str(path)) == legacy["id"]
+    legacy_id = client.get(f'/api/analyses/{legacy["id"]}').json()["report_id"]
+    with TestClient(create_app(str(path))) as reopened:
+        historical = reopened.get(f"/api/reports/{legacy_id}").raise_for_status().json()
+        assert AnalysisEnvelope.model_validate(historical["result"]["intelligence"]).context.run_id == legacy["id"]
+        assert reopened.get(f"/api/reports/{report_id}").json() == report
 
 
 def test_portable_input_and_output_from_demo():
