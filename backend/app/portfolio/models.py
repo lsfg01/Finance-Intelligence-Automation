@@ -51,6 +51,7 @@ class PriceType(StrEnum):
     EOD_CLOSE = "EOD_CLOSE"
     LAST = "LAST"
     INDICATIVE = "INDICATIVE"
+    REFERENCE = "REFERENCE"
     IMPORTED = "IMPORTED"
 
 
@@ -162,7 +163,7 @@ class Observation(DomainModel):
 class MarketObservation(Observation):
     instrument_id: NonEmpty
     listing_id: NonEmpty | None = None
-    value: Annotated[ExactDecimal, Field(gt=0)]
+    value: ExactDecimal
     currency: Currency
     price_type: PriceType
     price_as_of: CalendarDate | AwareDatetime
@@ -170,6 +171,8 @@ class MarketObservation(Observation):
     @model_validator(mode="after")
     def validate_price_type(self) -> MarketObservation:
         is_timestamp = isinstance(self.price_as_of, datetime)
+        if self.price_type != PriceType.REFERENCE and self.value <= 0:
+            raise ValueError("a market price must be positive")
         if self.price_type == PriceType.NAV and (is_timestamp or self.listing_id is not None):
             raise ValueError("NAV requires a date and the instrument's share class")
         if self.price_type == PriceType.LAST and not is_timestamp:

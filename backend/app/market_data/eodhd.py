@@ -1,7 +1,8 @@
 import json
+import re
 from datetime import date, datetime, timezone
 from decimal import Decimal
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 from uuid import uuid4
 
@@ -9,6 +10,7 @@ from app.portfolio.models import MarketObservation, PriceType
 
 
 EOD_URL = "https://eodhd.com/api/eod"
+API_URL = "https://eodhd.com/api"
 LICENSE_URL = "https://eodhd.com/help/commercial"
 
 
@@ -18,6 +20,31 @@ class EODHDPriceProvider:
     def __init__(self, token: str, timeout: float = 5.0):
         self.token = token
         self.timeout = timeout
+        self._exchanges: list[dict] | None = None
+
+    def _records(self, path: str, **params: str) -> list[dict]:
+        query = urlencode({"api_token": self.token, "fmt": "json", **params})
+        request = Request(f"{API_URL}/{path}?{query}", headers={"Accept": "application/json"})
+        with urlopen(request, timeout=self.timeout) as response:
+            payload = json.load(response, parse_float=Decimal)
+        if not isinstance(payload, list) or not all(isinstance(row, dict) for row in payload):
+            raise ValueError("Catálogo de EODHD inválido")
+        return payload
+
+    def exchanges(self) -> list[dict]:
+        if self._exchanges is None:
+            self._exchanges = self._records("exchanges-list/")
+        return self._exchanges
+
+    def us_listings(self, ticker: str) -> list[dict]:
+        return self.symbol_records("US", ticker)
+
+    def symbol_records(self, exchange: str, ticker: str) -> list[dict]:
+        return self._records(f"exchange-symbol-list/{exchange}", symbols=ticker)
+
+    def search(self, query: str, *, exchange: str | None) -> list[dict]:
+        params = {"limit": "500", "exchange": exchange} if exchange else {"limit": "500"}
+        return self._records(f"search/{quote(query, safe='')}", **params)
 
     def get_latest(
         self,
@@ -30,6 +57,8 @@ class EODHDPriceProvider:
         start: date,
         end: date,
     ) -> MarketObservation | None:
+        if not re.fullmatch(r"[A-Z0-9][A-Z0-9._-]*\.[A-Z0-9]+", symbol, re.IGNORECASE | re.ASCII):
+            raise ValueError("Símbolo diario de EODHD inválido")
         source = f"{EOD_URL}/{symbol}"
         query = urlencode({
             "api_token": self.token, "fmt": "json", "period": "d",
@@ -52,7 +81,8 @@ class EODHDPriceProvider:
             if not start <= effective_date <= end:
                 continue
             close = row.get("close")
-            if type(close) not in (int, Decimal) or not Decimal(close).is_finite() or close <= 0:
+            if (type(close) not in (int, Decimal) or not Decimal(close).is_finite()
+                    or (price_type != PriceType.REFERENCE and close <= 0)):
                 raise ValueError("Precio diario de EODHD inválido")
             if closes.setdefault(effective_date, close) != close:
                 raise ValueError("Precios diarios contradictorios en EODHD")

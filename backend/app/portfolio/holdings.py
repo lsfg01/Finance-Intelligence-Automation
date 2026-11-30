@@ -85,6 +85,10 @@ class HoldingRow(DomainModel):
     warnings: tuple[str, ...] = ()
     reference: HoldingReference | None = None
     lot_references: tuple[HoldingReference, ...] = ()
+    # Compatibilidad de lectura con snapshots de la rama de cotizaciones anterior a F8.
+    ticker: str | None = Field(default=None, exclude=True)
+    isin: str | None = Field(default=None, exclude=True)
+    currency: Currency | None = Field(default=None, exclude=True)
 
 
 class InvestingExport(DomainModel):
@@ -143,7 +147,7 @@ ECONOMIC_HEADERS = {
 EXCHANGES = {
     "nasdaq": "XNAS", "nasdaqgs": "XNAS", "nasdaq global select": "XNAS",
     "nasdaq global select market": "XNAS", "xnas": "XNAS",
-    "xetra": "XETR", "xetr": "XETR",
+    "xetra": "XETR", "xetr": "XETR", "etr": "XETR",
     "london": "XLON", "lse": "XLON", "londres": "XLON", "xlon": "XLON",
     "madrid": "XMAD", "bolsa de madrid": "XMAD", "xmad": "XMAD",
     "nyse arca": "ARCX", "nysearca": "ARCX", "arca": "ARCX", "arcx": "ARCX",
@@ -173,9 +177,12 @@ def investing_reference(fields: dict[str, str]) -> HoldingReference:
 
 def historical_investing_reference(row: HoldingRow) -> HoldingReference:
     label = row.label
-    isin = label if re.fullmatch(r"[A-Z]{2}[A-Z0-9]{9}[0-9]", label.upper()) else ""
-    symbol = label if label != row.name and not isin else ""
-    return investing_reference({"symbol": symbol, "isin": isin, "name": row.name, "exchange": row.exchange})
+    label_isin = label if re.fullmatch(r"[A-Z]{2}[A-Z0-9]{9}[0-9]", label.upper()) else ""
+    symbol = row.ticker
+    if symbol is None:
+        symbol = label if not label_isin and (label != row.name or "/" in label or label.startswith(".")) else ""
+    return investing_reference({"symbol": symbol, "isin": row.isin or label_isin, "name": row.name,
+                                "exchange": row.exchange, "currency": row.currency or ""})
 
 
 def resolve_holding(

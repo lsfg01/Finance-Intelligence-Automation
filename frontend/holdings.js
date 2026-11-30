@@ -74,6 +74,7 @@ const issues = {
  MISSING_DECLARED_VALUE:'Valor no declarado en el CSV',
  MISSING_LISTING:'Plaza no disponible', AMBIGUOUS_LISTING:'Plaza ambigua',
  INVALID_LISTING:'Plaza inválida', UNSUPPORTED_ASSET:'Activo sin método de valoración',
+ REFERENCE_PRICE_ONLY:'Cotización de referencia. Valor de posición indeterminado',
  PRICE_CURRENCY_MISMATCH:'La moneda del precio no coincide', AMBIGUOUS_PRICE:'Precio ambiguo'
 };
 
@@ -143,10 +144,11 @@ function renderValuation(data) {
   const sourceDetails = importedView
    ? economics?.quote_time ? `<div class="small muted">Hora en el CSV · ${esc(economics.quote_time)}</div>` : ''
    : price ? `<div class="small muted">${esc(price.provider)} · ${esc(price.price_as_of)}</div>` : '';
+  const shownPrice = price?.price_type === 'REFERENCE' ? esc(fmt(price.value)) : amount(price?.value,price?.currency);
   return `<tr><td><strong>${esc(name)}</strong><div class="small muted">${esc(identifier)}</div>${lotsDetail(original)}</td>
    <td>${esc(quantity(position.quantity))}</td>
    <td>${money(economics?.average_price)}</td>
-   <td>${importedView ? money(economics?.current_price) : amount(price?.value,price?.currency)}${sourceDetails}</td>
+   <td>${importedView ? money(economics?.current_price) : shownPrice}${sourceDetails}</td>
    <td>${shownValue}${computed ? '<div class="small muted">Calculado</div>' : ''}
    ${importedView && original?.warnings.length ? `<div class="small muted">${esc(original.warnings.join(' · '))}</div>` : ''}</td>
    <td>${amount(row?.base_value,portfolio.base_currency)}${fx ? `<div class="small muted">${esc(fx.provider)} · ${esc(fx.as_of)}</div>` : ''}
