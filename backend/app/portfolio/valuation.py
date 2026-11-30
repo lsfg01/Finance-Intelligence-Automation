@@ -195,6 +195,19 @@ def value_portfolio(
         if rate.retrieved_at <= calculated_at:
             rates_by_pair[rate.base_currency, rate.quote_currency, rate.as_of].append(rate)
 
+    def declared_in_base(amount: Decimal, currency: str) -> tuple[Decimal | None, str | None, PositionIssue | None]:
+        """Convierte un valor declarado con la tasa del día de las tenencias."""
+        base = holdings.base_currency
+        if currency == base:
+            return amount, None, None
+        direct = rates_by_pair[base, currency, holdings.as_of]
+        inverse = rates_by_pair[currency, base, holdings.as_of]
+        available = direct or inverse
+        rate = _latest(available, lambda item: (item.retrieved_at,))
+        if rate is None:
+            return None, None, PositionIssue.AMBIGUOUS_FX if available else PositionIssue.MISSING_FX
+        return (amount / rate.rate if direct else amount * rate.rate), rate.observation_id, None
+
     def value_position(position: Position) -> PositionValuation:
         instrument = instruments_by_id.get(position.instrument_id)
         if listed_price_type == PriceType.IMPORTED:
@@ -204,12 +217,11 @@ def value_portfolio(
                 quote = _latest(
                     prices_by_key[position.instrument_id, position.listing_id, PriceType.IMPORTED], _price_rank,
                 )
-                in_base = currency == holdings.base_currency
+                base_value, fx_id, issue = declared_in_base(amount, currency)
                 return PositionValuation(
-                    position=position, quote_currency=currency, quote_value=amount,
-                    base_value=amount if in_base else None,
+                    position=position, quote_currency=currency, quote_value=amount, base_value=base_value,
                     price_observation_id=quote.observation_id if quote else None,
-                    issue=None if in_base else PositionIssue.MISSING_FX,
+                    fx_observation_id=fx_id, issue=issue,
                 )
             if instrument is None or instrument.asset_type not in {AssetType.EQUITY, AssetType.ETF}:
                 return PositionValuation(position=position, issue=PositionIssue.MISSING_DECLARED_VALUE)

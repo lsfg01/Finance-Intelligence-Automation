@@ -17,7 +17,7 @@ from starlette.concurrency import run_in_threadpool
 from . import alpaca
 from .fixtures import DEMO_INSTRUMENTS, DEMO_LISTINGS, DEMO_PORTFOLIO
 from .holdings import ConfirmImport, HoldingsSource, ImportFile, InvestingExport, build_holdings, normalize, read_investing
-from .import_valuation import ImportedValuation
+from .import_valuation import ImportedValuation, declared_base_currency
 from .models import Account, DomainModel, Instrument, Listing, PortfolioSnapshot
 from .refresh import MarketCredentialsRejected, MarketPricesUnavailable, refresh_demo_prices, refresh_market_prices
 from .valuation import ValuationSnapshot
@@ -129,7 +129,9 @@ def valuation_router(database_path: Path) -> APIRouter:
         export = investing_export(payload, now.date())
         if any(row.issue for row in export.rows):
             raise HTTPException(422, "La importación contiene posiciones sin resolver")
-        portfolio, source = build_holdings(account, export.rows, "investing.com", now)
+        base = declared_base_currency(export)
+        portfolio, source = build_holdings(account, export.rows, "investing.com", now,
+                                           **({"base_currency": base} if base else {}))
         source = source.model_copy(update={"reference_origin": export.reference_origin})
         canonical_csv = payload.csv.removeprefix("\ufeff").replace("\r\n", "\n")
         digest = sha256(f"{export.reference_date}:{canonical_csv}".encode("utf-8")).hexdigest()
