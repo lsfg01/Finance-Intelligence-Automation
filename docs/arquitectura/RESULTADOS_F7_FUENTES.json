@@ -1,0 +1,1212 @@
+{
+  "ajuste": {
+    "split": "ajuste",
+    "label_status": "Etiquetas provisionales sobre publicaciones ficticias de redacción propia. Pendiente contraste ciego por el gestor.",
+    "top_k": 5,
+    "corpus_sha256": "267ee35748587306fed99c189bd86076c87bd66f9c2e01157c4356c61dfd345b",
+    "selector_versions": {
+      "rules": "1",
+      "aliases": "1",
+      "policy": "1"
+    },
+    "environment": {
+      "python": "3.14.4",
+      "system": "Windows",
+      "architecture": "AMD64",
+      "repeats_per_window": 30
+    },
+    "calls_by_channel": {
+      "a16z/news-content": 2,
+      "citadel/market-insights": 2,
+      "investing/noticias": 2,
+      "sequoia/perspective": 2
+    },
+    "disabled_source_calls": 0,
+    "forbidden_calls": {
+      "network": 0,
+      "market": 0,
+      "models": 0
+    },
+    "windows": [
+      {
+        "id": "ajuste-1",
+        "sources_disabled": [],
+        "calls_by_channel": {
+          "a16z/news-content": 1,
+          "citadel/market-insights": 1,
+          "investing/noticias": 1,
+          "sequoia/perspective": 1
+        },
+        "scores": {
+          "ticker": {
+            "relevant": 6,
+            "eligible": 8,
+            "returned": 5,
+            "precision_top_5": {
+              "numerator": 3,
+              "denominator": 5,
+              "value": 0.6
+            },
+            "direct_coverage_before_k": {
+              "numerator": 3,
+              "denominator": 5,
+              "value": 0.6
+            },
+            "essential_in_top": {
+              "numerator": 0,
+              "denominator": 1,
+              "value": 0.0
+            },
+            "sparse_hits": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "false_alarms_empty": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "false_top_items_empty": 0,
+            "duplicate_top": 0,
+            "broken_citations": 0,
+            "unknown_component_links": 0,
+            "amounts_without_weight": 0
+          },
+          "reglas_nlp": {
+            "relevant": 6,
+            "eligible": 8,
+            "returned": 5,
+            "precision_top_5": {
+              "numerator": 5,
+              "denominator": 5,
+              "value": 1.0
+            },
+            "direct_coverage_before_k": {
+              "numerator": 5,
+              "denominator": 5,
+              "value": 1.0
+            },
+            "essential_in_top": {
+              "numerator": 1,
+              "denominator": 1,
+              "value": 1.0
+            },
+            "sparse_hits": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "false_alarms_empty": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "false_top_items_empty": 0,
+            "duplicate_top": 0,
+            "broken_citations": 0,
+            "unknown_component_links": 0,
+            "amounts_without_weight": 0
+          }
+        }
+      },
+      {
+        "id": "ajuste-2",
+        "sources_disabled": [],
+        "calls_by_channel": {
+          "a16z/news-content": 1,
+          "citadel/market-insights": 1,
+          "investing/noticias": 1,
+          "sequoia/perspective": 1
+        },
+        "scores": {
+          "ticker": {
+            "relevant": 5,
+            "eligible": 8,
+            "returned": 3,
+            "precision_top_5": {
+              "numerator": 2,
+              "denominator": 5,
+              "value": 0.4
+            },
+            "direct_coverage_before_k": {
+              "numerator": 2,
+              "denominator": 5,
+              "value": 0.4
+            },
+            "essential_in_top": {
+              "numerator": 0,
+              "denominator": 1,
+              "value": 0.0
+            },
+            "sparse_hits": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "false_alarms_empty": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "false_top_items_empty": 0,
+            "duplicate_top": 0,
+            "broken_citations": 0,
+            "unknown_component_links": 0,
+            "amounts_without_weight": 0
+          },
+          "reglas_nlp": {
+            "relevant": 5,
+            "eligible": 8,
+            "returned": 5,
+            "precision_top_5": {
+              "numerator": 5,
+              "denominator": 5,
+              "value": 1.0
+            },
+            "direct_coverage_before_k": {
+              "numerator": 5,
+              "denominator": 5,
+              "value": 1.0
+            },
+            "essential_in_top": {
+              "numerator": 1,
+              "denominator": 1,
+              "value": 1.0
+            },
+            "sparse_hits": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "false_alarms_empty": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "false_top_items_empty": 0,
+            "duplicate_top": 0,
+            "broken_citations": 0,
+            "unknown_component_links": 0,
+            "amounts_without_weight": 0
+          }
+        }
+      }
+    ],
+    "variants": {
+      "ticker": {
+        "precision_top_5": {
+          "numerator": 5,
+          "denominator": 10,
+          "value": 0.5
+        },
+        "direct_coverage_before_k": {
+          "numerator": 5,
+          "denominator": 10,
+          "value": 0.5
+        },
+        "essential_in_top": {
+          "numerator": 0,
+          "denominator": 2,
+          "value": 0.0
+        },
+        "sparse_hits": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "false_alarms_empty": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "false_top_items_empty": 0,
+        "duplicate_top": 0,
+        "broken_citations": 0,
+        "unknown_component_links": 0,
+        "amounts_without_weight": 0,
+        "latency_ms": {
+          "samples": 60,
+          "p50": 0.019,
+          "p95": 0.023
+        },
+        "errors_by_source_and_relation": [
+          {
+            "kind": "falso_positivo_top",
+            "source": "citadel",
+            "relation": "irrelevante",
+            "count": 2
+          },
+          {
+            "kind": "falso_positivo_top",
+            "source": "investing",
+            "relation": "irrelevante",
+            "count": 1
+          },
+          {
+            "kind": "imprescindible_ausente_del_top",
+            "source": "investing",
+            "relation": "direct",
+            "count": 2
+          },
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "source": "a16z",
+            "relation": "direct",
+            "count": 3
+          },
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "source": "investing",
+            "relation": "direct",
+            "count": 3
+          },
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "source": "sequoia",
+            "relation": "theme",
+            "count": 1
+          }
+        ],
+        "errors": [
+          {
+            "kind": "falso_positivo_top",
+            "window": "ajuste-1",
+            "publication": "A07",
+            "fact": "A07",
+            "source": "citadel",
+            "relations": [
+              "irrelevante"
+            ]
+          },
+          {
+            "kind": "falso_positivo_top",
+            "window": "ajuste-1",
+            "publication": "A08",
+            "fact": "A08",
+            "source": "investing",
+            "relations": [
+              "irrelevante"
+            ]
+          },
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "window": "ajuste-1",
+            "publication": "A01",
+            "fact": "A01",
+            "source": "investing",
+            "relations": [
+              "direct"
+            ],
+            "fact_recovered": false
+          },
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "window": "ajuste-1",
+            "publication": "A05",
+            "fact": "A05",
+            "source": "sequoia",
+            "relations": [
+              "theme"
+            ],
+            "fact_recovered": false
+          },
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "window": "ajuste-1",
+            "publication": "A06",
+            "fact": "A06",
+            "source": "a16z",
+            "relations": [
+              "direct"
+            ],
+            "fact_recovered": false
+          },
+          {
+            "kind": "imprescindible_ausente_del_top",
+            "window": "ajuste-1",
+            "publication": "A01",
+            "fact": "A01",
+            "source": "investing",
+            "relations": [
+              "direct"
+            ]
+          },
+          {
+            "kind": "falso_positivo_top",
+            "window": "ajuste-2",
+            "publication": "A16",
+            "fact": "A16",
+            "source": "citadel",
+            "relations": [
+              "irrelevante"
+            ]
+          },
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "window": "ajuste-2",
+            "publication": "A09",
+            "fact": "A09",
+            "source": "investing",
+            "relations": [
+              "direct"
+            ],
+            "fact_recovered": false
+          },
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "window": "ajuste-2",
+            "publication": "A10",
+            "fact": "A09",
+            "source": "a16z",
+            "relations": [
+              "direct"
+            ],
+            "fact_recovered": false
+          },
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "window": "ajuste-2",
+            "publication": "A11",
+            "fact": "A11",
+            "source": "investing",
+            "relations": [
+              "direct"
+            ],
+            "fact_recovered": false
+          },
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "window": "ajuste-2",
+            "publication": "A14",
+            "fact": "A14",
+            "source": "a16z",
+            "relations": [
+              "direct"
+            ],
+            "fact_recovered": false
+          },
+          {
+            "kind": "imprescindible_ausente_del_top",
+            "window": "ajuste-2",
+            "publication": "A09",
+            "fact": "A09",
+            "source": "investing",
+            "relations": [
+              "direct"
+            ]
+          }
+        ]
+      },
+      "reglas_nlp": {
+        "precision_top_5": {
+          "numerator": 10,
+          "denominator": 10,
+          "value": 1.0
+        },
+        "direct_coverage_before_k": {
+          "numerator": 10,
+          "denominator": 10,
+          "value": 1.0
+        },
+        "essential_in_top": {
+          "numerator": 2,
+          "denominator": 2,
+          "value": 1.0
+        },
+        "sparse_hits": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "false_alarms_empty": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "false_top_items_empty": 0,
+        "duplicate_top": 0,
+        "broken_citations": 0,
+        "unknown_component_links": 0,
+        "amounts_without_weight": 0,
+        "latency_ms": {
+          "samples": 60,
+          "p50": 0.897,
+          "p95": 1.206
+        },
+        "errors_by_source_and_relation": [],
+        "errors": []
+      }
+    }
+  },
+  "reserva": {
+    "split": "reserva",
+    "label_status": "Etiquetas provisionales sobre publicaciones ficticias de redacción propia. Pendiente contraste ciego por el gestor.",
+    "top_k": 5,
+    "corpus_sha256": "267ee35748587306fed99c189bd86076c87bd66f9c2e01157c4356c61dfd345b",
+    "selector_versions": {
+      "rules": "1",
+      "aliases": "1",
+      "policy": "1"
+    },
+    "environment": {
+      "python": "3.14.4",
+      "system": "Windows",
+      "architecture": "AMD64",
+      "repeats_per_window": 30
+    },
+    "calls_by_channel": {
+      "a16z/news-content": 4,
+      "citadel/market-insights": 4,
+      "investing/noticias": 3,
+      "sequoia/perspective": 4
+    },
+    "disabled_source_calls": 0,
+    "forbidden_calls": {
+      "network": 0,
+      "market": 0,
+      "models": 0
+    },
+    "windows": [
+      {
+        "id": "reserva-1",
+        "sources_disabled": [],
+        "calls_by_channel": {
+          "a16z/news-content": 1,
+          "citadel/market-insights": 1,
+          "investing/noticias": 1,
+          "sequoia/perspective": 1
+        },
+        "scores": {
+          "ticker": {
+            "relevant": 6,
+            "eligible": 8,
+            "returned": 3,
+            "precision_top_5": {
+              "numerator": 2,
+              "denominator": 5,
+              "value": 0.4
+            },
+            "direct_coverage_before_k": {
+              "numerator": 2,
+              "denominator": 5,
+              "value": 0.4
+            },
+            "essential_in_top": {
+              "numerator": 0,
+              "denominator": 1,
+              "value": 0.0
+            },
+            "sparse_hits": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "false_alarms_empty": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "false_top_items_empty": 0,
+            "duplicate_top": 0,
+            "broken_citations": 0,
+            "unknown_component_links": 0,
+            "amounts_without_weight": 0
+          },
+          "reglas_nlp": {
+            "relevant": 6,
+            "eligible": 8,
+            "returned": 5,
+            "precision_top_5": {
+              "numerator": 5,
+              "denominator": 5,
+              "value": 1.0
+            },
+            "direct_coverage_before_k": {
+              "numerator": 4,
+              "denominator": 5,
+              "value": 0.8
+            },
+            "essential_in_top": {
+              "numerator": 1,
+              "denominator": 1,
+              "value": 1.0
+            },
+            "sparse_hits": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "false_alarms_empty": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "false_top_items_empty": 0,
+            "duplicate_top": 0,
+            "broken_citations": 0,
+            "unknown_component_links": 0,
+            "amounts_without_weight": 0
+          }
+        }
+      },
+      {
+        "id": "reserva-2",
+        "sources_disabled": [
+          "investing"
+        ],
+        "calls_by_channel": {
+          "a16z/news-content": 1,
+          "citadel/market-insights": 1,
+          "sequoia/perspective": 1
+        },
+        "scores": {
+          "ticker": {
+            "relevant": 6,
+            "eligible": 7,
+            "returned": 2,
+            "precision_top_5": {
+              "numerator": 1,
+              "denominator": 5,
+              "value": 0.2
+            },
+            "direct_coverage_before_k": {
+              "numerator": 1,
+              "denominator": 5,
+              "value": 0.2
+            },
+            "essential_in_top": {
+              "numerator": 0,
+              "denominator": 1,
+              "value": 0.0
+            },
+            "sparse_hits": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "false_alarms_empty": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "false_top_items_empty": 0,
+            "duplicate_top": 0,
+            "broken_citations": 0,
+            "unknown_component_links": 0,
+            "amounts_without_weight": 0
+          },
+          "reglas_nlp": {
+            "relevant": 6,
+            "eligible": 7,
+            "returned": 5,
+            "precision_top_5": {
+              "numerator": 5,
+              "denominator": 5,
+              "value": 1.0
+            },
+            "direct_coverage_before_k": {
+              "numerator": 5,
+              "denominator": 5,
+              "value": 1.0
+            },
+            "essential_in_top": {
+              "numerator": 1,
+              "denominator": 1,
+              "value": 1.0
+            },
+            "sparse_hits": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "false_alarms_empty": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "false_top_items_empty": 0,
+            "duplicate_top": 0,
+            "broken_citations": 0,
+            "unknown_component_links": 0,
+            "amounts_without_weight": 0
+          }
+        }
+      },
+      {
+        "id": "reserva-3",
+        "sources_disabled": [],
+        "calls_by_channel": {
+          "a16z/news-content": 1,
+          "citadel/market-insights": 1,
+          "investing/noticias": 1,
+          "sequoia/perspective": 1
+        },
+        "scores": {
+          "ticker": {
+            "relevant": 2,
+            "eligible": 8,
+            "returned": 3,
+            "precision_top_5": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "direct_coverage_before_k": {
+              "numerator": 0,
+              "denominator": 1,
+              "value": 0.0
+            },
+            "essential_in_top": {
+              "numerator": 0,
+              "denominator": 1,
+              "value": 0.0
+            },
+            "sparse_hits": {
+              "numerator": 0,
+              "denominator": 2,
+              "value": 0.0
+            },
+            "false_alarms_empty": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "false_top_items_empty": 0,
+            "duplicate_top": 0,
+            "broken_citations": 0,
+            "unknown_component_links": 0,
+            "amounts_without_weight": 0
+          },
+          "reglas_nlp": {
+            "relevant": 2,
+            "eligible": 8,
+            "returned": 2,
+            "precision_top_5": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "direct_coverage_before_k": {
+              "numerator": 1,
+              "denominator": 1,
+              "value": 1.0
+            },
+            "essential_in_top": {
+              "numerator": 1,
+              "denominator": 1,
+              "value": 1.0
+            },
+            "sparse_hits": {
+              "numerator": 2,
+              "denominator": 2,
+              "value": 1.0
+            },
+            "false_alarms_empty": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "false_top_items_empty": 0,
+            "duplicate_top": 0,
+            "broken_citations": 0,
+            "unknown_component_links": 2,
+            "amounts_without_weight": 0
+          }
+        }
+      },
+      {
+        "id": "reserva-4",
+        "sources_disabled": [],
+        "calls_by_channel": {
+          "a16z/news-content": 1,
+          "citadel/market-insights": 1,
+          "investing/noticias": 1,
+          "sequoia/perspective": 1
+        },
+        "scores": {
+          "ticker": {
+            "relevant": 0,
+            "eligible": 8,
+            "returned": 3,
+            "precision_top_5": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "direct_coverage_before_k": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "essential_in_top": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "sparse_hits": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "false_alarms_empty": {
+              "numerator": 1,
+              "denominator": 1,
+              "value": 1.0
+            },
+            "false_top_items_empty": 3,
+            "duplicate_top": 0,
+            "broken_citations": 0,
+            "unknown_component_links": 0,
+            "amounts_without_weight": 0
+          },
+          "reglas_nlp": {
+            "relevant": 0,
+            "eligible": 8,
+            "returned": 0,
+            "precision_top_5": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "direct_coverage_before_k": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "essential_in_top": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "sparse_hits": {
+              "numerator": 0,
+              "denominator": 0,
+              "value": null
+            },
+            "false_alarms_empty": {
+              "numerator": 0,
+              "denominator": 1,
+              "value": 0.0
+            },
+            "false_top_items_empty": 0,
+            "duplicate_top": 0,
+            "broken_citations": 0,
+            "unknown_component_links": 0,
+            "amounts_without_weight": 0
+          }
+        }
+      }
+    ],
+    "variants": {
+      "ticker": {
+        "precision_top_5": {
+          "numerator": 3,
+          "denominator": 10,
+          "value": 0.3
+        },
+        "direct_coverage_before_k": {
+          "numerator": 3,
+          "denominator": 11,
+          "value": 0.2727272727272727
+        },
+        "essential_in_top": {
+          "numerator": 0,
+          "denominator": 3,
+          "value": 0.0
+        },
+        "sparse_hits": {
+          "numerator": 0,
+          "denominator": 2,
+          "value": 0.0
+        },
+        "false_alarms_empty": {
+          "numerator": 1,
+          "denominator": 1,
+          "value": 1.0
+        },
+        "false_top_items_empty": 3,
+        "duplicate_top": 0,
+        "broken_citations": 0,
+        "unknown_component_links": 0,
+        "amounts_without_weight": 0,
+        "latency_ms": {
+          "samples": 120,
+          "p50": 0.02,
+          "p95": 0.022
+        },
+        "errors_by_source_and_relation": [
+          {
+            "kind": "falso_positivo_top",
+            "source": "citadel",
+            "relation": "irrelevante",
+            "count": 5
+          },
+          {
+            "kind": "falso_positivo_top",
+            "source": "investing",
+            "relation": "irrelevante",
+            "count": 3
+          },
+          {
+            "kind": "imprescindible_ausente_del_top",
+            "source": "a16z",
+            "relation": "direct",
+            "count": 1
+          },
+          {
+            "kind": "imprescindible_ausente_del_top",
+            "source": "investing",
+            "relation": "composition",
+            "count": 1
+          },
+          {
+            "kind": "imprescindible_ausente_del_top",
+            "source": "investing",
+            "relation": "direct",
+            "count": 1
+          },
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "source": "a16z",
+            "relation": "composition",
+            "count": 1
+          },
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "source": "a16z",
+            "relation": "direct",
+            "count": 4
+          },
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "source": "citadel",
+            "relation": "direct",
+            "count": 2
+          },
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "source": "investing",
+            "relation": "composition",
+            "count": 1
+          },
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "source": "investing",
+            "relation": "direct",
+            "count": 3
+          },
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "source": "sequoia",
+            "relation": "theme",
+            "count": 2
+          }
+        ],
+        "errors": [
+          {
+            "kind": "falso_positivo_top",
+            "window": "reserva-1",
+            "publication": "R08",
+            "fact": "R08",
+            "source": "citadel",
+            "relations": [
+              "irrelevante"
+            ]
+          },
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "window": "reserva-1",
+            "publication": "R01",
+            "fact": "R01",
+            "source": "investing",
+            "relations": [
+              "direct"
+            ],
+            "fact_recovered": false
+          },
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "window": "reserva-1",
+            "publication": "R02",
+            "fact": "R01",
+            "source": "a16z",
+            "relations": [
+              "direct"
+            ],
+            "fact_recovered": false
+          },
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "window": "reserva-1",
+            "publication": "R03",
+            "fact": "R03",
+            "source": "investing",
+            "relations": [
+              "direct"
+            ],
+            "fact_recovered": false
+          },
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "window": "reserva-1",
+            "publication": "R06",
+            "fact": "R06",
+            "source": "sequoia",
+            "relations": [
+              "theme"
+            ],
+            "fact_recovered": false
+          },
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "window": "reserva-1",
+            "publication": "R07",
+            "fact": "R07",
+            "source": "investing",
+            "relations": [
+              "direct"
+            ],
+            "fact_recovered": false
+          },
+          {
+            "kind": "imprescindible_ausente_del_top",
+            "window": "reserva-1",
+            "publication": "R01",
+            "fact": "R01",
+            "source": "investing",
+            "relations": [
+              "direct"
+            ]
+          },
+          {
+            "kind": "falso_positivo_top",
+            "window": "reserva-2",
+            "publication": "R16",
+            "fact": "R16",
+            "source": "citadel",
+            "relations": [
+              "irrelevante"
+            ]
+          },
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "window": "reserva-2",
+            "publication": "R10",
+            "fact": "R10",
+            "source": "a16z",
+            "relations": [
+              "direct"
+            ],
+            "fact_recovered": false
+          },
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "window": "reserva-2",
+            "publication": "R11",
+            "fact": "R11",
+            "source": "citadel",
+            "relations": [
+              "direct"
+            ],
+            "fact_recovered": false
+          },
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "window": "reserva-2",
+            "publication": "R12",
+            "fact": "R12",
+            "source": "a16z",
+            "relations": [
+              "direct"
+            ],
+            "fact_recovered": false
+          },
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "window": "reserva-2",
+            "publication": "R13",
+            "fact": "R13",
+            "source": "citadel",
+            "relations": [
+              "direct"
+            ],
+            "fact_recovered": false
+          },
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "window": "reserva-2",
+            "publication": "R14",
+            "fact": "R14",
+            "source": "sequoia",
+            "relations": [
+              "theme"
+            ],
+            "fact_recovered": false
+          },
+          {
+            "kind": "imprescindible_ausente_del_top",
+            "window": "reserva-2",
+            "publication": "R10",
+            "fact": "R10",
+            "source": "a16z",
+            "relations": [
+              "direct"
+            ]
+          },
+          {
+            "kind": "falso_positivo_top",
+            "window": "reserva-3",
+            "publication": "R24",
+            "fact": "R24",
+            "source": "citadel",
+            "relations": [
+              "irrelevante"
+            ]
+          },
+          {
+            "kind": "falso_positivo_top",
+            "window": "reserva-3",
+            "publication": "R21",
+            "fact": "R21",
+            "source": "citadel",
+            "relations": [
+              "irrelevante"
+            ]
+          },
+          {
+            "kind": "falso_positivo_top",
+            "window": "reserva-3",
+            "publication": "R20",
+            "fact": "R20",
+            "source": "investing",
+            "relations": [
+              "irrelevante"
+            ]
+          },
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "window": "reserva-3",
+            "publication": "R17",
+            "fact": "R17",
+            "source": "investing",
+            "relations": [
+              "composition"
+            ],
+            "fact_recovered": false
+          },
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "window": "reserva-3",
+            "publication": "R18",
+            "fact": "R18",
+            "source": "a16z",
+            "relations": [
+              "composition",
+              "direct"
+            ],
+            "fact_recovered": false
+          },
+          {
+            "kind": "imprescindible_ausente_del_top",
+            "window": "reserva-3",
+            "publication": "R17",
+            "fact": "R17",
+            "source": "investing",
+            "relations": [
+              "composition"
+            ]
+          },
+          {
+            "kind": "falso_positivo_top",
+            "window": "reserva-4",
+            "publication": "R30",
+            "fact": "R30",
+            "source": "investing",
+            "relations": [
+              "irrelevante"
+            ]
+          },
+          {
+            "kind": "falso_positivo_top",
+            "window": "reserva-4",
+            "publication": "R26",
+            "fact": "R26",
+            "source": "investing",
+            "relations": [
+              "irrelevante"
+            ]
+          },
+          {
+            "kind": "falso_positivo_top",
+            "window": "reserva-4",
+            "publication": "R25",
+            "fact": "R25",
+            "source": "citadel",
+            "relations": [
+              "irrelevante"
+            ]
+          }
+        ]
+      },
+      "reglas_nlp": {
+        "precision_top_5": {
+          "numerator": 10,
+          "denominator": 10,
+          "value": 1.0
+        },
+        "direct_coverage_before_k": {
+          "numerator": 10,
+          "denominator": 11,
+          "value": 0.9090909090909091
+        },
+        "essential_in_top": {
+          "numerator": 3,
+          "denominator": 3,
+          "value": 1.0
+        },
+        "sparse_hits": {
+          "numerator": 2,
+          "denominator": 2,
+          "value": 1.0
+        },
+        "false_alarms_empty": {
+          "numerator": 0,
+          "denominator": 1,
+          "value": 0.0
+        },
+        "false_top_items_empty": 0,
+        "duplicate_top": 0,
+        "broken_citations": 0,
+        "unknown_component_links": 2,
+        "amounts_without_weight": 0,
+        "latency_ms": {
+          "samples": 120,
+          "p50": 0.82,
+          "p95": 1.066
+        },
+        "errors_by_source_and_relation": [
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "source": "investing",
+            "relation": "direct",
+            "count": 1
+          }
+        ],
+        "errors": [
+          {
+            "kind": "publicación_relevante_no_candidata",
+            "window": "reserva-1",
+            "publication": "R07",
+            "fact": "R07",
+            "source": "investing",
+            "relations": [
+              "direct"
+            ],
+            "fact_recovered": false
+          }
+        ]
+      }
+    }
+  }
+}

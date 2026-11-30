@@ -1,0 +1,336 @@
+{
+  "schema_version": "1",
+  "selection_id": "ede8f2c5-b9aa-4b4c-8ebf-d3ed7c66610b",
+  "portfolio": {
+    "portfolio_id": "investing:9b10b155774563267d60422295b418a9366dee95b5dc6d53a52da72d769ab3dd",
+    "portfolio_version": 1,
+    "valuation_id": "64932a27-5c74-4c0d-bbb0-a0252e573095",
+    "valuation_as_of": "2026-11-25",
+    "valuation_calculated_at": "2026-11-27T12:00:00Z",
+    "positions": [
+      {
+        "position_id": "investing:9b10b155774563267d60422295b418a9366dee95b5dc6d53a52da72d769ab3dd:E04-ARCX:2026-11-25",
+        "instrument_id": "E04",
+        "issuer_id": null,
+        "asset_type": "ETF"
+      },
+      {
+        "position_id": "investing:9b10b155774563267d60422295b418a9366dee95b5dc6d53a52da72d769ab3dd:A02-XNAS:2026-11-25",
+        "instrument_id": "A02",
+        "issuer_id": "MICROSOFT",
+        "asset_type": "EQUITY"
+      },
+      {
+        "position_id": "investing:9b10b155774563267d60422295b418a9366dee95b5dc6d53a52da72d769ab3dd:A03-XNAS:2026-11-25",
+        "instrument_id": "A03",
+        "issuer_id": "NVIDIA",
+        "asset_type": "EQUITY"
+      }
+    ],
+    "components": []
+  },
+  "configuration": {
+    "version": 1,
+    "channels": [
+      {
+        "source_id": "citadel",
+        "section": "market-insights",
+        "enabled": true,
+        "priority": 0,
+        "content_types": [
+          "insight"
+        ],
+        "manual_url": null
+      },
+      {
+        "source_id": "a16z",
+        "section": "news-content",
+        "enabled": true,
+        "priority": 0,
+        "content_types": [
+          "editorial",
+          "investment"
+        ],
+        "manual_url": null
+      },
+      {
+        "source_id": "sequoia",
+        "section": "perspective",
+        "enabled": true,
+        "priority": 0,
+        "content_types": [
+          "perspective"
+        ],
+        "manual_url": null
+      },
+      {
+        "source_id": "investing",
+        "section": "noticias",
+        "enabled": true,
+        "priority": 0,
+        "content_types": [
+          "news"
+        ],
+        "manual_url": null
+      }
+    ],
+    "themes": [],
+    "languages": [
+      "es",
+      "en"
+    ],
+    "top_k": 5,
+    "initial_days": 7
+  },
+  "window": {
+    "start": "2026-11-20T10:00:00Z",
+    "end": "2026-11-27T10:00:00Z"
+  },
+  "top_k": 2,
+  "requested_at": "2026-11-27T12:00:00Z",
+  "sealed_at": "2026-11-27T12:00:00Z",
+  "rules_version": "1",
+  "aliases_version": "1",
+  "policy_version": "1",
+  "coverage": [
+    {
+      "source_id": "citadel",
+      "section": "market-insights",
+      "partition": null,
+      "mode": "sample",
+      "status": "ok",
+      "interval": {
+        "start": "2026-11-20T10:00:00Z",
+        "end": "2026-11-27T10:00:00Z"
+      },
+      "received": 2,
+      "admitted": 2,
+      "late": 0,
+      "error": null,
+      "gaps": []
+    },
+    {
+      "source_id": "a16z",
+      "section": "news-content",
+      "partition": null,
+      "mode": "sample",
+      "status": "ok",
+      "interval": {
+        "start": "2026-11-20T10:00:00Z",
+        "end": "2026-11-27T10:00:00Z"
+      },
+      "received": 1,
+      "admitted": 1,
+      "late": 0,
+      "error": null,
+      "gaps": []
+    },
+    {
+      "source_id": "sequoia",
+      "section": "perspective",
+      "partition": null,
+      "mode": "sample",
+      "status": "ok",
+      "interval": {
+        "start": "2026-11-20T10:00:00Z",
+        "end": "2026-11-27T10:00:00Z"
+      },
+      "received": 1,
+      "admitted": 1,
+      "late": 0,
+      "error": null,
+      "gaps": []
+    },
+    {
+      "source_id": "investing",
+      "section": "noticias",
+      "partition": null,
+      "mode": "sample",
+      "status": "ok",
+      "interval": {
+        "start": "2026-11-20T10:00:00Z",
+        "end": "2026-11-27T10:00:00Z"
+      },
+      "received": 2,
+      "admitted": 2,
+      "late": 0,
+      "error": null,
+      "gaps": []
+    }
+  ],
+  "documents": [
+    {
+      "document_id": "investing:noticias:D01",
+      "version_id": "5ca1a17f85829c1646fc16bd0983972e33b7074a795cf7716fd8033334ba7d1c",
+      "source_id": "investing",
+      "section": "noticias",
+      "publisher": "Investing.com",
+      "originator": "Equipo de demo",
+      "canonical_url": null,
+      "local_ref": "D01",
+      "content_type": "news",
+      "origin": "sample",
+      "language": "es",
+      "published_at": "2026-11-26T09:00:00Z",
+      "captured_at": "2026-11-27T12:00:00Z",
+      "event_on": null,
+      "fact_ref": "demo:azure",
+      "field_hash": "71331f7383c4848617ca4d6cd6c6116c2e5a6435a7458590f0753cfdd5cfb8b8",
+      "fields": [
+        {
+          "name": "title",
+          "value": "Microsoft presenta novedades de Azure",
+          "kind": "fixture_text",
+          "citable": true
+        }
+      ]
+    },
+    {
+      "document_id": "investing:noticias:D02",
+      "version_id": "613c1a7a34facbe5e1b903fb90c90ab9049467a54eb138f129fb5f4590a9c39c",
+      "source_id": "investing",
+      "section": "noticias",
+      "publisher": "Investing.com",
+      "originator": "Equipo de demo",
+      "canonical_url": null,
+      "local_ref": "D02",
+      "content_type": "news",
+      "origin": "sample",
+      "language": "es",
+      "published_at": "2026-11-25T09:00:00Z",
+      "captured_at": "2026-11-27T12:00:00Z",
+      "event_on": null,
+      "fact_ref": "demo:azure",
+      "field_hash": "71331f7383c4848617ca4d6cd6c6116c2e5a6435a7458590f0753cfdd5cfb8b8",
+      "fields": [
+        {
+          "name": "title",
+          "value": "Microsoft presenta novedades de Azure",
+          "kind": "fixture_text",
+          "citable": true
+        }
+      ]
+    },
+    {
+      "document_id": "a16z:news-content:D03",
+      "version_id": "8e0793d2716cfa15836d87c80a50ed915c7aa7da9c8cb2ea3b9cb3b5b5e31bfd",
+      "source_id": "a16z",
+      "section": "news-content",
+      "publisher": "Andreessen Horowitz",
+      "originator": "Equipo de demo",
+      "canonical_url": null,
+      "local_ref": "D03",
+      "content_type": "editorial",
+      "origin": "sample",
+      "language": "en",
+      "published_at": "2026-11-24T09:00:00Z",
+      "captured_at": "2026-11-27T12:00:00Z",
+      "event_on": null,
+      "fact_ref": null,
+      "field_hash": "ac6cc8a2a71f40ac7f5868f2bcab295227258576b1e25ffe3860d671d43a5a43",
+      "fields": [
+        {
+          "name": "title",
+          "value": "NVIDIA presents a new accelerator",
+          "kind": "fixture_text",
+          "citable": true
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "group_id": "investing:noticias:D01",
+      "rank": 1,
+      "representative": "5ca1a17f85829c1646fc16bd0983972e33b7074a795cf7716fd8033334ba7d1c",
+      "document_versions": [
+        "5ca1a17f85829c1646fc16bd0983972e33b7074a795cf7716fd8033334ba7d1c",
+        "613c1a7a34facbe5e1b903fb90c90ab9049467a54eb138f129fb5f4590a9c39c"
+      ],
+      "relations": [
+        {
+          "document_version_id": "5ca1a17f85829c1646fc16bd0983972e33b7074a795cf7716fd8033334ba7d1c",
+          "relation": "direct",
+          "position_id": "investing:9b10b155774563267d60422295b418a9366dee95b5dc6d53a52da72d769ab3dd:A02-XNAS:2026-11-25",
+          "instrument_id": "A02",
+          "issuer_id": "MICROSOFT",
+          "theme": null,
+          "composition_id": null,
+          "role": "subject",
+          "reason_code": "sujeto_del_titular",
+          "evidence": {
+            "kind": "fixture_text",
+            "field": "title",
+            "excerpt": "Microsoft",
+            "start": 0,
+            "end": 9
+          }
+        },
+        {
+          "document_version_id": "613c1a7a34facbe5e1b903fb90c90ab9049467a54eb138f129fb5f4590a9c39c",
+          "relation": "direct",
+          "position_id": "investing:9b10b155774563267d60422295b418a9366dee95b5dc6d53a52da72d769ab3dd:A02-XNAS:2026-11-25",
+          "instrument_id": "A02",
+          "issuer_id": "MICROSOFT",
+          "theme": null,
+          "composition_id": null,
+          "role": "subject",
+          "reason_code": "sujeto_del_titular",
+          "evidence": {
+            "kind": "fixture_text",
+            "field": "title",
+            "excerpt": "Microsoft",
+            "start": 0,
+            "end": 9
+          }
+        }
+      ],
+      "order_key": {
+        "relation_class": 0,
+        "evidence_strength": 0,
+        "source_priority": 0,
+        "published_at": "2026-11-26T09:00:00Z",
+        "stable_id": "5ca1a17f85829c1646fc16bd0983972e33b7074a795cf7716fd8033334ba7d1c"
+      },
+      "reason": "Precede al puesto 2 por publicación más reciente.",
+      "grouping_rule": "contenido_idéntico, referencia_común"
+    },
+    {
+      "group_id": "a16z:news-content:D03",
+      "rank": 2,
+      "representative": "8e0793d2716cfa15836d87c80a50ed915c7aa7da9c8cb2ea3b9cb3b5b5e31bfd",
+      "document_versions": [
+        "8e0793d2716cfa15836d87c80a50ed915c7aa7da9c8cb2ea3b9cb3b5b5e31bfd"
+      ],
+      "relations": [
+        {
+          "document_version_id": "8e0793d2716cfa15836d87c80a50ed915c7aa7da9c8cb2ea3b9cb3b5b5e31bfd",
+          "relation": "direct",
+          "position_id": "investing:9b10b155774563267d60422295b418a9366dee95b5dc6d53a52da72d769ab3dd:A03-XNAS:2026-11-25",
+          "instrument_id": "A03",
+          "issuer_id": "NVIDIA",
+          "theme": null,
+          "composition_id": null,
+          "role": "subject",
+          "reason_code": "sujeto_del_titular",
+          "evidence": {
+            "kind": "fixture_text",
+            "field": "title",
+            "excerpt": "NVIDIA",
+            "start": 0,
+            "end": 6
+          }
+        }
+      ],
+      "order_key": {
+        "relation_class": 0,
+        "evidence_strength": 0,
+        "source_priority": 0,
+        "published_at": "2026-11-24T09:00:00Z",
+        "stable_id": "8e0793d2716cfa15836d87c80a50ed915c7aa7da9c8cb2ea3b9cb3b5b5e31bfd"
+      },
+      "reason": "Coincidencia por sujeto del titular.",
+      "grouping_rule": null
+    }
+  ]
+}

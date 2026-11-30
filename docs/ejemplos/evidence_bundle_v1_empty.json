@@ -1,0 +1,84 @@
+{
+  "schema_version": "1",
+  "selection_id": "demo-empty",
+  "portfolio": {
+    "portfolio_id": "cartera-demo",
+    "portfolio_version": 1,
+    "valuation_id": "csv-demo",
+    "valuation_as_of": "2026-11-25",
+    "valuation_calculated_at": "2026-11-26T12:00:00Z",
+    "positions": [
+      {
+        "position_id": "P-SPY",
+        "instrument_id": "E04",
+        "issuer_id": null,
+        "asset_type": "ETF"
+      },
+      {
+        "position_id": "P-MSFT",
+        "instrument_id": "A02",
+        "issuer_id": "MICROSOFT",
+        "asset_type": "EQUITY"
+      },
+      {
+        "position_id": "P-NVDA",
+        "instrument_id": "A03",
+        "issuer_id": "NVIDIA",
+        "asset_type": "EQUITY"
+      }
+    ],
+    "components": []
+  },
+  "configuration": {
+    "version": 1,
+    "channels": [
+      {
+        "source_id": "investing",
+        "section": "noticias",
+        "enabled": true,
+        "priority": 0,
+        "content_types": [
+          "news"
+        ],
+        "manual_url": null
+      }
+    ],
+    "themes": [],
+    "languages": [
+      "es",
+      "en"
+    ],
+    "top_k": 5,
+    "initial_days": 7
+  },
+  "window": {
+    "start": "2026-11-20T10:00:00Z",
+    "end": "2026-11-27T10:00:00Z"
+  },
+  "top_k": 5,
+  "requested_at": "2026-11-27T10:00:00Z",
+  "sealed_at": "2026-11-27T10:05:00Z",
+  "rules_version": "1",
+  "aliases_version": "1",
+  "policy_version": "1",
+  "coverage": [
+    {
+      "source_id": "investing",
+      "section": "noticias",
+      "partition": null,
+      "mode": "sample",
+      "status": "empty",
+      "interval": {
+        "start": "2026-11-20T10:00:00Z",
+        "end": "2026-11-27T10:00:00Z"
+      },
+      "received": 0,
+      "admitted": 0,
+      "late": 0,
+      "error": null,
+      "gaps": []
+    }
+  ],
+  "documents": [],
+  "cards": []
+}

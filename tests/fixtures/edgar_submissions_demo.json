@@ -1,0 +1,26 @@
+{
+  "CIK0000789019.json": {
+    "cik": "0000789019",
+    "filings": {
+      "recent": {
+        "form": ["8-K/A", "8-K", "8-K", "10-K"],
+        "accessionNumber": ["0000789019-26-000104", "0000789019-26-000102", "0000789019-26-000102", "0000789019-26-000101"],
+        "filingDate": ["2026-11-26", "2026-11-25", "2026-11-25", "2026-11-23"],
+        "acceptanceDateTime": ["2026-11-26T15:00:00Z", "2026-11-25T15:00:00Z", "2026-11-25T15:00:00Z", "2026-11-23T15:00:00Z"],
+        "primaryDocDescription": ["Texto fuera de alcance", "Texto fuera de alcance", "", ""]
+      },
+      "files": []
+    }
+  },
+  "CIK0001045810.json": {
+    "cik": 1045810,
+    "filings": {
+      "recent": {
+        "form": ["10-Q"],
+        "accessionNumber": ["0001045810-26-000221"],
+        "filingDate": ["2026-11-24"]
+      },
+      "files": []
+    }
+  }
+}
