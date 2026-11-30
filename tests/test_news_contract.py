@@ -20,7 +20,7 @@ def test_published_schema_and_portable_examples():
     assert json.loads((EXAMPLES / "evidence_bundle_v1.schema.json").read_text(encoding="utf-8")) == (
         EvidenceBundleV1.model_json_schema()
     )
-    for name in ("demo", "empty"):
+    for name in ("demo", "empty", "f4a_s1"):
         raw = example(name)
         bundle = EvidenceBundleV1.model_validate_json(raw)
         assert json.loads(bundle.model_dump_json()) == json.loads(raw)

@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from hashlib import sha256
 import json
 from time import monotonic
@@ -40,6 +40,7 @@ def _version(section: Section, entry: Publication, captured_at: datetime) -> Doc
 def ingest(
     store: NewsStore, config: SourceConfig, window: Window, clock: Callable[[], datetime],
     adapters: Mapping[tuple[str, str], Adapter] | None = None, *,
+    channel_windows: Mapping[tuple[str, str], Window] | None = None,
     manual: bool = True, max_pages: int = 16, max_bytes: int = 512_000, max_seconds: float = 5,
 ) -> IngestionResult:
     validate_channels(config)
@@ -58,6 +59,10 @@ def ingest(
             continue
 
         section = CATALOG[key]
+        covered_window = (channel_windows or {}).get(key, window)
+        capture_window = covered_window if manual else Window(
+            start=covered_window.start - timedelta(days=1), end=covered_window.end,
+        )
         adapter = adapters.get(key, SampleAdapter())
         old_cursor = store.cursor(key)
         page, next_cursor = None, old_cursor
@@ -67,7 +72,7 @@ def ingest(
         started = monotonic()
         try:
             for _ in range(max_pages):
-                batch = adapter.fetch(section, window, None if manual else old_cursor, page)
+                batch = adapter.fetch(section, capture_window, None if manual else old_cursor, page)
                 received += len(batch.entries)
                 size += sum(len(field.value.encode("utf-8")) for entry in batch.entries for field in entry.fields)
                 if size > max_bytes or monotonic() - started > max_seconds:
@@ -95,9 +100,12 @@ def ingest(
         else:
             with store.transaction() as conn:
                 conn.execute("BEGIN IMMEDIATE")
+                late = 0
                 for document in pending.values():
-                    conn.execute("INSERT OR IGNORE INTO news_documents VALUES (?, ?, ?, ?)",
-                                 (document.version_id, *key, document.model_dump_json()))
+                    insert = conn.execute("INSERT OR IGNORE INTO news_documents VALUES (?, ?, ?, ?)",
+                                          (document.version_id, *key, document.model_dump_json()))
+                    if insert.rowcount and document.published_at <= covered_window.start:
+                        late += 1
                 if not manual and next_cursor is not None:
                     conn.execute("""
                         INSERT INTO news_cursors VALUES (?, ?, '', ?)
@@ -108,12 +116,13 @@ def ingest(
                     "SELECT payload_json FROM news_documents WHERE source_id=? AND section=? ORDER BY version_id", key
                 ).fetchall()
                 candidates = tuple(DocumentVersion.model_validate_json(row[0]) for row in cached)
+                observed_at = clock()
                 eligible = tuple(item for item in candidates
-                                 if window.start < item.published_at <= window.end and item.captured_at <= clock()
+                                 if covered_window.start < item.published_at <= covered_window.end
+                                 and item.captured_at <= observed_at
                                  and item.content_type in (channel.content_types or section.content_types)
                                  and item.language in config.languages)
-                late = sum(item.published_at <= window.start for item in pending.values())
-                result = Coverage(**attrs, status="ok" if eligible else "empty", interval=window,
+                result = Coverage(**attrs, status="ok" if eligible else "empty", interval=covered_window,
                                   received=received, admitted=len(eligible), late=late)
                 _record(conn, result, clock())
                 documents.extend(eligible)

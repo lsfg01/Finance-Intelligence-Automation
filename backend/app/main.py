@@ -8,7 +8,8 @@ from fastapi.responses import FileResponse
 from . import db
 from .intelligence.portfolio_test import AnalysisSelection
 from .models import Portfolio, Profile
-from .news.routes import source_router
+from .news.jobs import NewsJobs
+from .news.routes import selection_router, source_router
 from .news.store import NewsStore
 from .portfolio.routes import valuation_router
 
@@ -31,6 +32,7 @@ def create_app(database_path: str | None = None) -> FastAPI:
     app = FastAPI(title="Analisis de inversiones - demo", version="0.1.0", lifespan=lifespan)
     app.include_router(valuation_router(Path(path)))
     app.include_router(source_router(news_store))
+    app.include_router(selection_router(NewsJobs(news_store)))
 
     @app.get("/")
     def home():

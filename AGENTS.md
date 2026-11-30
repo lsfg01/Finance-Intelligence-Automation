@@ -8,7 +8,7 @@ La consulta autenticada de Alpaca Paper y el consumidor definitivo de inteligenc
 
 ## Siguiente incremento: módulo de fuentes
 
-El [plan y registro de fuentes](docs/arquitectura/PLAN_CODEX_DEMO_FUENTES_Y_EVIDENCIA.md#registro-de-ejecución) recogen los hitos verificados y el punto de reanudación. La base usa un `SourceDocument` ficticio y conserva el snapshot documental de cada informe.
+El [plan y registro de fuentes](docs/arquitectura/PLAN_CODEX_DEMO_FUENTES_Y_EVIDENCIA.md#registro-de-ejecución) recoge los hitos verificados y el punto de reanudación. F4A sella la bandeja y permite reabrirla por `selection_id`. F4B queda pendiente de coordinación con inteligencia y consumirá exclusivamente la selección visible al pulsar **Analizar cartera**.
 
 Para acotar el encargo, parte del pipeline documental previsto y de las decisiones abiertas sobre fuentes, secciones y derechos de uso. Conserva procedencia y fechas de publicación, recuperación y hecho cuando se conozca. El contrato de inteligencia contiene las reglas actuales de evidencia, cita y corte temporal. [Pipeline objetivo](docs/arquitectura/PLAN_ARQUITECTURA.md#pipeline-objetivo-una-ejecución-de-análisis) · [Decisiones pendientes](docs/arquitectura/DECISIONES_PENDIENTES.md#preguntas-de-planificación-inicial) · [Contrato de inteligencia](docs/inteligencia/CONTRATO_DATOS_UNIFICADO.md).
 

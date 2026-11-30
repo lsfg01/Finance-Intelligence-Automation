@@ -1,7 +1,9 @@
-"""Ejecuta trabajos solo cuando existen peticiones de analisis."""
+"""Ejecuta trabajos de análisis y de selección de noticias bajo petición."""
 import argparse
 import time
 from . import db
+from .news.jobs import NewsJobs
+from .news.store import NewsStore
 
 
 def main() -> None:
@@ -11,8 +13,11 @@ def main() -> None:
     args = parser.parse_args()
     path = db.db_path()
     db.init_db(path)
+    news_store = NewsStore(path)
+    news_store.initialize()
+    news_jobs = NewsJobs(news_store)
     while True:
-        processed = db.process_one(path)
+        processed = db.process_one(path) or news_jobs.process_one()
         if processed:
             print(f"Trabajo procesado: {processed}", flush=True)
         if args.once:
