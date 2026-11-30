@@ -225,27 +225,34 @@
     component.instrument_id === item.instrument_id && component.issuer_id === item.issuer_id);
    const composition = component ? ` · ${esc(component.source)} · ${esc(component.as_of)} · ${component.weight == null ?
     'Peso desconocido' : esc(fmt(Number(component.weight)*100)) + ' %'}` : '';
+   const quoteSection = item.evidence.kind === 'original_text' &&
+    record.fields.find(field=>field.name === 'evidence_section')?.value;
+   const quoteUrl = quoteSection && record.fields.find(field=>field.name === 'evidence_url')?.value;
    return `<li><strong>${esc(name)}</strong> · ${esc(label(item.relation))} · ${esc(label(item.role))}${composition}
     <blockquote>${esc(item.evidence.excerpt)}</blockquote>
-    <span class="small muted">${esc(newsTitle(record))} · ${esc(date(record.published_at))} · ${esc(item.evidence.field)}</span></li>`;
+    <span class="small muted">${esc(newsTitle(record))} · ${esc(date(record.published_at))} · ${esc(quoteSection || item.evidence.field)}</span>
+    ${quoteUrl ? link(quoteUrl,'Abrir pasaje en SEC EDGAR') : ''}</li>`;
   }).join('');
   const source = catalog.find(item=>item.source_id === document.source_id && item.section === document.section);
   return `<li value="${card.rank}">
    <h3>${esc(newsTitle(document))}</h3>
    <p class="small muted">${esc(publisher(document.source_id,document.section))} · ${esc(label(document.section))}
     · ${metadata.filingDate ? 'Presentada ' + esc(metadata.filingDate) : esc(date(document.published_at))}
+    ${document.event_on ? ' · Fecha del hecho ' + esc(document.event_on) : ''}
+    ${metadata.headline_kind === 'original' ? ' · Titular del emisor' : ''}
+    ${metadata.headline_kind === 'constructed' ? ' · Titular elaborado a partir del expediente' : ''}
     · ${document.origin === 'sample' ? 'Simulada' : 'Fuente externa'}</p>
    <p>${esc(card.reason)}</p>
    <details class="news-detail"><summary>Ver evidencia de ${esc(newsTitle(document))}</summary>
     ${summary?.citable ? `<blockquote>${esc(summary.value)}</blockquote>` : ''}
     <p class="small muted">Editor: ${esc(document.publisher)}
      ${document.originator ? ' · Autor u origen: ' + esc(document.originator) : ''}</p>
-    <p class="small muted">Recuperada ${esc(date(document.captured_at))}
-     ${document.event_on ? ' · Fecha del hecho: ' + esc(document.event_on) : ''}</p>
+    <p class="small muted">Recuperada ${esc(date(document.captured_at))}</p>
     ${metadata.accessionNumber ? `<p class="small muted">CIK ${esc(metadata.cik)} · Formulario ${esc(metadata.form)}
      · Acceso <code>${esc(metadata.accessionNumber)}</code>
      ${metadata.acceptanceDateTime ? ' · Aceptada ' + esc(date(metadata.acceptanceDateTime)) : ''}</p>` : ''}
     <p class="small muted">Versión documental <code>${esc(document.version_id)}</code></p>
+    ${metadata.evidence_sha256 ? `<p class="small muted">Huella SHA-256 del pasaje fuente <code>${esc(metadata.evidence_sha256)}</code></p>` : ''}
     <ul>${matches}</ul>
     ${others.length ? `<p>Otras publicaciones del grupo</p><ul>${others.map(id=>{
      const other = documents.get(id);
@@ -253,6 +260,7 @@
       ${link(other.canonical_url, 'Abrir original autorizado')}</li>`;
     }).join('')}</ul>` : ''}
     <p>${link(document.canonical_url,'Abrir original autorizado')}
+     ${metadata.event_date_url ? link(metadata.event_date_url,'Abrir fuente de la fecha del hecho') : ''}
      ${source ? link(source.reference_url,'Abrir sección de referencia') : ''}</p>
    </details>
   </li>`;

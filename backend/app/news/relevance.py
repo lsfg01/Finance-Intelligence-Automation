@@ -9,7 +9,7 @@ from .contracts import (
     CompositionMembership, DocumentVersion, Locator, PortfolioScope, PositionIdentity, Relation,
 )
 from .identities import EditorialAlias, HoldingIdentity, editorial_aliases, is_bitcoin, merged_aliases
-from .sources import EDGAR_ISSUERS, EDGAR_KEY
+from .sources import EDGAR_ISSUERS, EDGAR_KEY, edgar_excerpt
 
 
 ALIASES_VERSION = "1"
@@ -145,22 +145,31 @@ def resolve(document: DocumentVersion, portfolio: PortfolioScope, themes: tuple[
                 ciks.setdefault(identity.cik, []).append(position)
     relations = {}
     reasons = set()
+    edgar_text = edgar_excerpt(document.fields) if (document.source_id, document.section) == EDGAR_KEY else None
     for field in sorted(document.fields, key=lambda item: (item.name != "title", item.name)):
+        if field == edgar_text:
+            continue  # The CIK establishes the relationship. Its original text supports the event.
         if not field.citable:
             reasons.add("sin_permiso")
             continue
         if field.kind == "source_metadata":
             entity = field.value if field.name == "issuer_id" else None
             if (document.source_id, document.section) == EDGAR_KEY and field.name == "cik":
+                locator = (Locator(kind="original_text", field=edgar_text.name, excerpt=edgar_text.value,
+                                   start=0, end=len(edgar_text.value)) if edgar_text else
+                           Locator(kind=field.kind, field=field.name, excerpt=field.value))
                 entity = EDGAR_ISSUERS.get(field.value)
                 if identities is not None:
                     confirmed = ciks.get(field.value, ())
                     entity = confirmed[0].issuer_id if confirmed else entity
                     if entity:
-                        _attach(relations, entity, "subject", "identidad_estructurada", Locator(
-                            kind=field.kind, field=field.name, excerpt=field.value,
-                        ), document, portfolio, {entity: confirmed})
+                        _attach(relations, entity, "subject", "hecho_documentado" if edgar_text else
+                                "identidad_estructurada", locator, document, portfolio, {entity: confirmed})
                     continue
+                if entity:
+                    _attach(relations, entity, "subject", "hecho_documentado" if edgar_text else
+                            "identidad_estructurada", locator, document, portfolio, positions)
+                continue
             if entity:
                 _attach(relations, entity, "subject", "identidad_estructurada", Locator(
                     kind=field.kind, field=field.name, excerpt=field.value,

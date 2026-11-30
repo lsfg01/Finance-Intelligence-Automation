@@ -21,7 +21,7 @@ from .identities import HoldingIdentity, SecDirectory, resolve_edgar, sec_refere
 from .ingestion import ingest
 from .relevance import ALIASES_VERSION, CATALOG_ALIASES_VERSION, holding_catalog, portfolio_scope
 from .selection import RULES_VERSION, Selection, select
-from .sources import EDGAR_KEY, POLICY_VERSION, Adapter
+from .sources import EDGAR_KEY, LEGACY_POLICY_VERSION, POLICY_VERSION, Adapter
 from .store import NewsStore
 
 
@@ -364,7 +364,8 @@ class NewsJobs:
         frozen = claim.frozen
         coverage = ()
         try:
-            if (frozen.rules_version != RULES_VERSION or frozen.policy_version != POLICY_VERSION
+            if (frozen.rules_version != RULES_VERSION
+                    or frozen.policy_version not in {LEGACY_POLICY_VERSION, POLICY_VERSION}
                     or frozen.aliases_version not in {ALIASES_VERSION, CATALOG_ALIASES_VERSION}):
                 self.fail(claim, "La versión de selección solicitada no está disponible")
                 return claim.selection_id
@@ -379,6 +380,7 @@ class NewsJobs:
                 edgar_ciks=frozen.ciks(), edgar=edgar,
                 edgar_names={item.cik: item.sec_name for item in frozen.identities or () if item.cik and item.sec_name},
                 edgar_gaps=frozen.edgar_gaps, edgar_directory_error=frozen.edgar_directory_error,
+                policy_version=frozen.policy_version,
             )
             coverage = ingress.coverage
             queried = [item for item in coverage if item.interval is not None or item.status in {"failed", "partial"}]
@@ -390,6 +392,7 @@ class NewsJobs:
                 window=frozen.window, top_k=frozen.top_k, requested_at=frozen.requested_at,
                 sealed_at=self.clock(), ingress=ingress,
                 identities=frozen.identities,
+                policy_version=frozen.policy_version,
             )
             outcome = "partial" if any(item.status in {"failed", "partial"} for item in queried) else (
                 "ready" if result.bundle.cards else "empty"

@@ -1,15 +1,21 @@
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Literal, Protocol
 from pydantic import HttpUrl
 
 from .contracts import Channel, DocumentField, SourceConfig, Window
 
 
-POLICY_VERSION = "1"
+LEGACY_POLICY_VERSION = "1"
+POLICY_VERSION = "2"
 EDGAR_KEY = ("sec", "edgar")
 EDGAR_FORMS = ("8-K", "8-K/A", "10-Q", "10-Q/A")
 EDGAR_ISSUERS = {"0000789019": "MICROSOFT", "0001045810": "NVIDIA"}
+EDGAR_METADATA = frozenset({"cik", "accessionNumber", "form", "filingDate", "acceptanceDateTime", "title"})
+EDGAR_TEXT_METADATA = frozenset({
+    "headline_kind", "evidence_url", "evidence_section", "evidence_sha256", "event_date_url", "event_date_sha256",
+})
+EDGAR_TEXT_FIELDS = {"original": "title", "constructed": "event_text"}
 DEMO_CUTOFF = datetime(2026, 11, 27, 10, tzinfo=timezone.utc)
 DEMO_CAPTURE = DEMO_CUTOFF.replace(minute=2)
 
@@ -65,6 +71,8 @@ class Publication:
     originator: str | None = None
     fact_ref: str | None = None
     canonical_url: HttpUrl | None = None
+    primary_document: str | None = None
+    event_on: date | None = None
 
 
 @dataclass(frozen=True)
@@ -107,3 +115,11 @@ SAMPLES = {
 class SampleAdapter:
     def fetch(self, section: Section, window: Window, cursor: str | None, page: str | None) -> Page:
         return Page(entries=SAMPLES.get(section.key, ()), cursor="demo-1")
+
+
+def edgar_excerpt(fields: tuple[DocumentField, ...]) -> DocumentField | None:
+    headline_kind = next((field.value for field in fields
+                          if field.name == "headline_kind" and field.kind == "source_metadata"), None)
+    name = EDGAR_TEXT_FIELDS.get(headline_kind)
+    return next((field for field in fields if field.name == name and field.kind == "original_text" and field.citable),
+                None)

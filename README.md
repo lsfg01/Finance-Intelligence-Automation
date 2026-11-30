@@ -42,6 +42,7 @@ pytest -q
 - Informe persistido e inmutable ligado a versión de cartera, perfil y snapshot documental.
 - Dashboard con importación y selección de carteras de Investing.com Holdings. **Analizar cartera** fija la versión y valoración visibles y genera un informe de prueba en el worker. **Actualizar precios** solicita una nueva valoración de mercado a demanda.
 - **Actualizar noticias** usa las referencias guardadas en la versión visible de la cartera. Las fuentes editoriales de muestra pueden cubrir posiciones fuera de la demo. SEC EDGAR, opcional, usa el directorio oficial para resolver el CIK y muestra por separado las identidades ambiguas, las ventanas sin novedades y los fallos de consulta. [Configuración y verificación](docs/arquitectura/PLAN_CODEX_DEMO_FUENTES_Y_EVIDENCIA.md#f8-identidad-de-cartera)
+- Las tarjetas de 8-K muestran el titular del emisor cuando se puede verificar. También pueden mostrar un titular elaborado a partir del apartado 5.02, con su cita literal, enlace al documento y fecha del hecho si consta. Si el texto resulta insuficiente, la tarjeta muestra el formulario y sus metadatos. [Política documental de EDGAR](docs/arquitectura/PLAN_CODEX_DEMO_FUENTES_Y_EVIDENCIA.md#f9-titulares-con-evidencia-literal)
 
 ## Limitaciones deliberadas de este incremento
 

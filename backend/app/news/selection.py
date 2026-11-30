@@ -116,6 +116,7 @@ def select(
     *, selection_id: str, portfolio: PortfolioScope, config: SourceConfig, window: Window,
     requested_at: datetime, sealed_at: datetime, ingress: IngestionResult, top_k: int | None = None,
     identities: tuple[HoldingIdentity, ...] | None = None,
+    policy_version: str = POLICY_VERSION,
 ) -> Selection:
     channels = {item.key: item for item in config.channels if item.enabled and item.manual_url is None}
     allowed = {(row.source_id, row.section, row.mode, row.partition) for row in ingress.coverage
@@ -193,7 +194,7 @@ def select(
     bundle = EvidenceBundleV1(
         schema_version="1", selection_id=selection_id, portfolio=portfolio,
         configuration=config, window=window, top_k=limit, requested_at=requested_at, sealed_at=sealed_at,
-        rules_version=RULES_VERSION, policy_version=POLICY_VERSION,
+        rules_version=RULES_VERSION, policy_version=policy_version,
         aliases_version=ALIASES_VERSION if identities is None else CATALOG_ALIASES_VERSION,
         coverage=ingress.coverage, documents=tuple(documents), cards=tuple(cards),
     )

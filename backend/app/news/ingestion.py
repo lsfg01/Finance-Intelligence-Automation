@@ -7,7 +7,10 @@ from collections.abc import Callable, Mapping
 
 from .contracts import Channel, Coverage, DocumentVersion, SourceConfig, Window
 from .edgar import EdgarAdapter, EdgarClient, EdgarError, configured_edgar
-from .sources import Adapter, CATALOG, EDGAR_KEY, Publication, SampleAdapter, Section, validate_channels
+from .sources import (
+    Adapter, CATALOG, EDGAR_KEY, EDGAR_METADATA, EDGAR_TEXT_METADATA, POLICY_VERSION,
+    Publication, SampleAdapter, Section, edgar_excerpt, validate_channels,
+)
 from .store import NewsStore
 
 
@@ -17,13 +20,16 @@ class IngestionResult:
     coverage: tuple[Coverage, ...]
 
 
-def _version(section: Section, entry: Publication, captured_at: datetime) -> DocumentVersion:
-    allowed = (
-        {"cik", "accessionNumber", "form", "filingDate", "acceptanceDateTime", "title"}
-        if section.mode == "live" else {"title", "summary"}
-    )
-    kind = "source_metadata" if section.mode == "live" else "fixture_text"
+def _version(section: Section, entry: Publication, captured_at: datetime, policy_version: str) -> DocumentVersion:
+    kind, allowed = "fixture_text", {"title", "summary"}
+    excerpt = None
+    if section.key == EDGAR_KEY:
+        kind, allowed = "source_metadata", EDGAR_METADATA
+        if policy_version == POLICY_VERSION and (excerpt := edgar_excerpt(entry.fields)):
+            allowed |= EDGAR_TEXT_METADATA
     fields = tuple(field for field in entry.fields if field.kind == kind and field.name in allowed)
+    if excerpt is not None:
+        fields += (excerpt,)
     data = {
         "document_id": f"{section.source_id}:{section.section}:{entry.provider_id}",
         "source_id": section.source_id,
@@ -40,6 +46,8 @@ def _version(section: Section, entry: Publication, captured_at: datetime) -> Doc
     }
     if section.mode == "live":
         data["canonical_url"] = entry.canonical_url
+    if excerpt is not None and entry.event_on:
+        data["event_on"] = entry.event_on
     version_id = sha256(json.dumps(data, sort_keys=True, default=str).encode("utf-8")).hexdigest()
     return DocumentVersion(version_id=version_id, fields=fields, captured_at=captured_at, **data)
 
@@ -51,6 +59,7 @@ def ingest(
     edgar_ciks: tuple[str, ...] = (), edgar: EdgarClient | None = None,
     edgar_names: Mapping[str, str] | None = None,
     edgar_gaps: tuple[str, ...] = (), edgar_directory_error: str | None = None,
+    policy_version: str = POLICY_VERSION,
     manual: bool = True, max_pages: int = 16, max_bytes: int = 512_000, max_seconds: float = 5,
 ) -> IngestionResult:
     validate_channels(config)
@@ -96,6 +105,7 @@ def ingest(
             found, result = _ingest_partition(
                 store, section, channel, partition, config.languages, covered_window, clock, adapter,
                 manual=manual, max_pages=max_pages, max_bytes=max_bytes, max_seconds=max_seconds,
+                policy_version=policy_version,
             )
             documents.extend(found)
             coverage.append(result)
@@ -105,7 +115,7 @@ def ingest(
 def _ingest_partition(
     store: NewsStore, section: Section, channel: Channel, partition: str, languages: tuple[str, ...],
     window: Window, clock: Callable[[], datetime], adapter: Adapter, *,
-    manual: bool, max_pages: int, max_bytes: int, max_seconds: float,
+    manual: bool, max_pages: int, max_bytes: int, max_seconds: float, policy_version: str,
 ) -> tuple[tuple[DocumentVersion, ...], Coverage]:
     key = section.key
     attrs = {"source_id": key[0], "section": key[1], "mode": section.mode, "partition": partition or None}
@@ -115,6 +125,7 @@ def _ingest_partition(
     page, next_cursor = None, old_cursor
     seen_pages = set()
     pending = {}
+    filings = {}
     received = size = 0
     started = monotonic()
     try:
@@ -126,10 +137,13 @@ def _ingest_partition(
                 raise ValueError("Límite de captura alcanzado")
             for entry in batch.entries:
                 if entry.content_type in content_types:
-                    document = _version(section, entry, clock())
+                    document = _version(section, entry, clock(), policy_version)
                     if document.partition != (partition or None):
                         raise ValueError("Documento de otra partición")
                     pending.setdefault(document.version_id, document)
+                    if (policy_version == POLICY_VERSION and entry.primary_document and entry.language in languages
+                            and window.start < entry.published_at <= window.end):
+                        filings.setdefault(document.version_id, entry)
             next_cursor = batch.cursor if batch.cursor is not None else next_cursor
             page = batch.next_page
             if page is None:
@@ -147,6 +161,21 @@ def _ingest_partition(
         with store.transaction() as conn:
             _record(conn, result, clock())
         return (), result
+
+    if isinstance(adapter, EdgarAdapter):
+        deadline = monotonic() + 4
+        for version_id, entry in sorted(filings.items(), key=lambda item: item[1].published_at, reverse=True)[:4]:
+            if monotonic() >= deadline:
+                break
+            enriched = adapter.enrich(entry, deadline)
+            if enriched is not entry:
+                pending.pop(version_id)
+                document = _version(section, enriched, clock(), policy_version)
+                pending[document.version_id] = document
+
+    # A filing observed again uses the evidence available on this attempt. Sealed bundles retain prior editions.
+    current_filings = {item.document_id: item.version_id for item in pending.values()
+                       if key == EDGAR_KEY and item.content_type in {"8-K", "8-K/A"}}
 
     with store.transaction() as conn:
         conn.execute("BEGIN IMMEDIATE")
@@ -171,6 +200,8 @@ def _ingest_partition(
                          if item.partition == (partition or None)
                          and window.start < item.published_at <= window.end
                          and item.captured_at <= observed_at
+                         and current_filings.get(item.document_id, item.version_id) == item.version_id
+                         and (policy_version == POLICY_VERSION or edgar_excerpt(item.fields) is None)
                          and item.content_type in content_types and item.language in languages)
         result = Coverage(**attrs, status="ok" if eligible else "empty", interval=window,
                           received=received, admitted=len(eligible), late=late)
