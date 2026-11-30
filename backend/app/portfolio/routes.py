@@ -222,7 +222,8 @@ def valuation_router(database_path: Path) -> APIRouter:
             if not observations:
                 is_market = valuation.max_price_age_days > 0
             mode = "live" if is_market else "simulated"
-        return PortfolioValuationResponse(portfolio=portfolio, valuation=valuation, valuation_mode=mode,
+        return PortfolioValuationResponse(portfolio=store.with_holding_references(portfolio),
+                                          valuation=valuation, valuation_mode=mode,
                                           source=store.get_source(portfolio.snapshot_id), imported=imported)
 
     @router.post("/refresh-prices", status_code=status.HTTP_201_CREATED)

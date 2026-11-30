@@ -1,11 +1,12 @@
+import re
 import sqlite3
 from contextlib import closing
 from pathlib import Path
 from typing import Literal
 
-from .holdings import HoldingsSource, InvestingExport
+from .holdings import HoldingsSource, InvestingExport, historical_investing_reference
 from .import_valuation import ImportedValuation, value_import
-from .models import PortfolioSnapshot
+from .models import HoldingReference, PortfolioSnapshot
 from .valuation import ValuationSnapshot
 
 
@@ -130,6 +131,26 @@ class ValuationSnapshotStore:
                 "SELECT payload FROM investing_imports WHERE portfolio_snapshot_id = ?", (snapshot_id,),
             ).fetchone()
         return ImportedValuation.model_validate_json(row[0]) if row else None
+
+    def with_holding_references(self, portfolio: PortfolioSnapshot) -> PortfolioSnapshot:
+        if all(position.references for position in portfolio.positions):
+            return portfolio
+        imported = self.get_import(portfolio.snapshot_id)
+        historical = {
+            (row.instrument_id, row.listing_id): row.reference or historical_investing_reference(row)
+            for row in imported.export.rows
+        } if imported else {}
+        positions = []
+        for position in portfolio.positions:
+            reference = historical.get((position.instrument_id, position.listing_id))
+            if match := re.fullmatch(r"alpaca:([a-f0-9-]{36}):([A-Z0-9./_-]+)", position.instrument_id):
+                provider_id, symbol = match.groups()
+                reference = HoldingReference(
+                    provider="alpaca-paper", provider_id=provider_id, original_symbol=symbol, ticker=symbol,
+                )
+            positions.append(position.model_copy(update={"references": (reference,)})
+                             if reference and not position.references else position)
+        return portfolio.model_copy(update={"positions": tuple(positions)})
 
     def save_loaded_portfolio(
         self, portfolio: PortfolioSnapshot, source: HoldingsSource, *, expected_version: int,

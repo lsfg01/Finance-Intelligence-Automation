@@ -1,0 +1,9 @@
+{
+  "fields": ["cik", "name", "ticker", "exchange"],
+  "data": [
+    [320193, "Apple Inc.", "AAPL", "Nasdaq"],
+    [1234567, "Orion Robotics Inc.", "ORBX-B", "NYSE"],
+    [1234567, "Orion Robotics Inc.", "ORBX-A", "NYSE"],
+    [6543210, "Orion Textiles Inc.", "ORBX-B", "Nasdaq"]
+  ]
+}

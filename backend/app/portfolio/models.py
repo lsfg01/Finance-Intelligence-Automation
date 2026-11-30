@@ -97,6 +97,20 @@ class Account(DomainModel):
     name: NonEmpty
 
 
+class HoldingReference(DomainModel):
+    provider: NonEmpty
+    name: str | None = None
+    original_symbol: str | None = None
+    ticker: str | None = None
+    exchange: str | None = None
+    mic: MIC | None = None
+    isin: str | None = None
+    provider_id: str | None = None
+    asset_class: str | None = None
+    currency: str | None = None
+    normalization: str | None = None
+
+
 class Position(DomainModel):
     position_id: NonEmpty
     account_id: NonEmpty
@@ -104,6 +118,7 @@ class Position(DomainModel):
     listing_id: NonEmpty | None = None
     quantity: Annotated[ExactDecimal, Field(ge=0)]
     as_of: CalendarDate
+    references: tuple[HoldingReference, ...] = ()
 
 
 class PortfolioSnapshot(DomainModel):

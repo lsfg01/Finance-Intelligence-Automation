@@ -273,11 +273,13 @@ def test_investing_resolves_new_assets_by_market_and_isin(tmp_path, monkeypatch)
         original = client.get("/api/portfolio/valuation", params=params).raise_for_status().json()
         assert calls == []
 
-        # Emula una importación anterior, que solo conservaba label y exchange para SAP.
+        # SAP usa el formato inicial. OLD conserva los campos del primer fix de cotizaciones.
         with closing(sqlite3.connect(path)) as connection, connection:
             connection.execute("""
-                UPDATE investing_imports SET payload = json_remove(
-                    payload, '$.export.rows[0].ticker', '$.export.rows[0].isin', '$.export.rows[0].currency'
+                UPDATE investing_imports SET payload = json_set(
+                    json_remove(payload, '$.export.rows[0].reference', '$.export.rows[1].reference'),
+                    '$.export.rows[1].ticker', 'OLD', '$.export.rows[1].isin', 'FR0000120271',
+                    '$.export.rows[1].currency', 'EUR'
                 )
             """)
 

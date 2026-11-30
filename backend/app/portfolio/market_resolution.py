@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 from app.market_data.eodhd import EODHDPriceProvider
 
-from .holdings import EXCHANGES, HoldingRow, investing_ticker, normalize
+from .holdings import EXCHANGES, HoldingRow, historical_investing_reference, normalize
 from .models import AssetType, Instrument, Listing, PriceType
 
 
@@ -134,22 +134,18 @@ def _catalog_price(
 def resolve_investing_price(
     provider: EODHDPriceProvider, row: HoldingRow, instrument: Instrument | None, listing: Listing | None,
 ) -> MarketTarget | None:
-    # Los snapshots anteriores guardaban el símbolo o ISIN en label.
-    label = row.label.upper()
-    legacy_isin = label if row.ticker is None and ISIN_PATTERN.fullmatch(label) else None
+    reference = row.reference or historical_investing_reference(row)
     market_code = row.exchange.upper()
     market_code = VIRTUAL_ALIASES.get(market_code, market_code)
-    legacy_ticker = label if row.exchange and not legacy_isin and (
-        label != row.name.upper() or market_code in {"FOREX", "CC", GENERIC_INVESTING_MARKET}
-    ) else ""
-    symbol = row.ticker if row.ticker is not None else legacy_ticker
-    isin = row.isin or legacy_isin or (symbol.upper() if ISIN_PATTERN.fullmatch(symbol.upper()) else None)
-    if isin and not ISIN_PATTERN.fullmatch(isin):
-        isin = None
+    ticker = reference.ticker or ""
+    raw_isin = (reference.isin or "").upper()
+    isin = raw_isin if ISIN_PATTERN.fullmatch(raw_isin) else None
+    if not isin and ISIN_PATTERN.fullmatch(ticker):
+        isin = ticker
     fallback_isin = isin or (instrument.isin if instrument else None)
     market = listing.mic if listing else row.exchange
-    ticker = investing_ticker(symbol, row.exchange)
-    currency = row.currency
+    raw_currency = (reference.currency or "").upper()
+    currency = raw_currency if re.fullmatch(r"[A-Z]{3}", raw_currency) else None
     if not currency and row.economics and row.economics.current_price:
         currency = row.economics.current_price.currency
     if not currency and listing:

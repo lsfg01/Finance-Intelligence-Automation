@@ -9,7 +9,8 @@ from .contracts import (
     SourceConfig, Window,
 )
 from .ingestion import IngestionResult
-from .relevance import ALIASES_VERSION, resolve
+from .identities import HoldingIdentity
+from .relevance import ALIASES_VERSION, CATALOG_ALIASES_VERSION, resolve
 from .sources import POLICY_VERSION
 
 
@@ -114,6 +115,8 @@ def _groups(candidates):
 def select(
     *, selection_id: str, portfolio: PortfolioScope, config: SourceConfig, window: Window,
     requested_at: datetime, sealed_at: datetime, ingress: IngestionResult, top_k: int | None = None,
+    identities: tuple[HoldingIdentity, ...] | None = None,
+    policy_version: str = POLICY_VERSION,
 ) -> Selection:
     channels = {item.key: item for item in config.channels if item.enabled and item.manual_url is None}
     allowed = {(row.source_id, row.section, row.mode, row.partition) for row in ingress.coverage
@@ -139,7 +142,7 @@ def select(
             audit.append(AuditEntry(document.version_id, "excluded", "versión_anterior"))
 
     for document in latest.values():
-        resolved = resolve(document, portfolio, config.themes)
+        resolved = resolve(document, portfolio, config.themes, identities)
         if not resolved.relations:
             audit.append(AuditEntry(document.version_id, "excluded", resolved.reason))
             continue
@@ -191,15 +194,18 @@ def select(
     bundle = EvidenceBundleV1(
         schema_version="1", selection_id=selection_id, portfolio=portfolio,
         configuration=config, window=window, top_k=limit, requested_at=requested_at, sealed_at=sealed_at,
-        rules_version=RULES_VERSION, aliases_version=ALIASES_VERSION, policy_version=POLICY_VERSION,
+        rules_version=RULES_VERSION, policy_version=policy_version,
+        aliases_version=ALIASES_VERSION if identities is None else CATALOG_ALIASES_VERSION,
         coverage=ingress.coverage, documents=tuple(documents), cards=tuple(cards),
     )
     composed = {item.instrument_id for item in portfolio.components}
     uncovered = tuple(sorted(item.position_id for item in portfolio.positions
                              if item.asset_type in {AssetType.ETF, AssetType.MUTUAL_FUND}
                              and item.instrument_id not in composed))
-    unidentified = tuple(sorted(item.position_id for item in portfolio.positions
-                                if item.asset_type is None))
+    unidentified = tuple(sorted(
+        (item.position_id for item in portfolio.positions if item.asset_type is None)
+        if identities is None else (item.position_id for item in identities if not (item.aliases or item.cik))
+    ))
     counts = SelectionCounts(len(ingress.documents), len(latest), len(candidates), len(groups), len(cards))
     return Selection(bundle, tuple(sorted(audit, key=lambda item: item.document_version_id)),
                      first_excluded, uncovered, unidentified, counts)

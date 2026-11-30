@@ -20,7 +20,7 @@ from app.news.contracts import CompositionMembership, DocumentField, Window
 from app.news.ingestion import ingest
 from app.news.relevance import ALIASES_VERSION, portfolio_scope
 from app.news.selection import RULES_VERSION, select
-from app.news.sources import DEFAULT_CONFIG, POLICY_VERSION, Page, Publication
+from app.news.sources import DEFAULT_CONFIG, LEGACY_POLICY_VERSION, Page, Publication
 from app.news.store import NewsStore
 from app.portfolio.analysis_view import PortfolioAnalysisView
 
@@ -90,6 +90,7 @@ def _rules(ingress, config, scope, window, selection_id) -> Ranking:
     result = select(
         selection_id=selection_id, portfolio=scope, config=config, ingress=ingress,
         window=window, requested_at=window.end, sealed_at=window.end + timedelta(minutes=2),
+        policy_version=LEGACY_POLICY_VERSION,
     )
     ids = {doc.version_id: doc.local_ref for doc in ingress.documents}
     bundle = result.bundle
@@ -229,7 +230,8 @@ def _ingress(scenario, rows, workspace, window, calls):
         adapters[channel.key] = CorpusAdapter(publications, calls)
     store = NewsStore(str(workspace / f"{scenario['id']}.sqlite3"))
     store.initialize()
-    result = ingest(store, config, window, lambda: window.end + timedelta(minutes=2), adapters)
+    result = ingest(store, config, window, lambda: window.end + timedelta(minutes=2), adapters,
+                    policy_version=LEGACY_POLICY_VERSION)
     eligible = {doc.local_ref for doc in result.documents}
     assert eligible == {row["id"] for row in rows if row["source"] not in disabled}
     return result, config, {row["id"]: row for row in rows if row["id"] in eligible}
@@ -291,7 +293,7 @@ def evaluate(workspace: Path, *, split: str, repeats: int = 30) -> dict:
     return {
         "split": split, "label_status": corpus["label_status"], "top_k": TOP,
         "corpus_sha256": sha256(canonical).hexdigest(),
-        "selector_versions": {"rules": RULES_VERSION, "aliases": ALIASES_VERSION, "policy": POLICY_VERSION},
+        "selector_versions": {"rules": RULES_VERSION, "aliases": ALIASES_VERSION, "policy": LEGACY_POLICY_VERSION},
         "environment": {"python": platform.python_version(), "system": platform.system(),
                         "architecture": platform.machine(), "repeats_per_window": repeats},
         "calls_by_channel": dict(sorted(calls.items())), "disabled_source_calls": disabled_calls,
