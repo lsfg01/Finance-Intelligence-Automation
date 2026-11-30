@@ -1,5 +1,7 @@
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
+from io import BytesIO
+import json
 from pathlib import Path
 import socket
 import sys
@@ -14,7 +16,9 @@ from playwright.sync_api import expect, sync_playwright
 from app import db, worker
 from app.main import create_app
 from app.news import jobs
-from app.news.sources import SampleAdapter
+from app.news.edgar import BASE, EdgarClient
+from app.news.identities import SEC_DIRECTORY_URL
+from app.news.sources import Page, SampleAdapter, _sample
 from app.portfolio import routes
 
 
@@ -291,3 +295,76 @@ def test_dashboard_news_history_and_coverage_at_mobile_width(dashboard, monkeypa
             assert conn.execute("SELECT count(*) FROM reports").fetchone()[0] == 0
         browser.close()
     print(f"F5 a 390 px · bandejas S1={s1}, S2={s2}")
+
+
+def test_dashboard_imports_and_updates_news_for_two_new_issuers(dashboard, monkeypatch):
+    address, _, _ = dashboard
+    fixture_dir = CSV.parent
+    calls = []
+
+    class Response(BytesIO):
+        def geturl(self):
+            return calls[-1]
+
+    def transport(request, timeout):
+        url = request.full_url
+        calls.append(url)
+        if url == SEC_DIRECTORY_URL:
+            return Response((fixture_dir / "f8_sec_directory.json").read_bytes())
+        assert url in {f"{BASE}CIK{cik}.json" for cik in ("0000320193", "0001234567")}
+        cik = url.removeprefix(BASE + "CIK").removesuffix(".json")
+        payload = {"cik": int(cik), "filings": {"files": [], "recent": {
+            "form": ["8-K"], "accessionNumber": [f"{cik}-26-000024"], "filingDate": ["2026-11-25"],
+            "acceptanceDateTime": ["2026-11-25T15:00:00Z"],
+        }}}
+        return Response(json.dumps(payload).encode())
+
+    def editorial(self, section, *args):
+        assert section.key == ("investing", "noticias")
+        return Page(entries=(
+            _sample("apple", 26, "news", "Apple presenta nuevos productos"),
+            _sample("orion", 26, "news", "Orion Robotics anuncia nuevos productos"),
+        ))
+
+    edgar = EdgarClient("operador@example.test", transport)
+    monkeypatch.setattr(jobs, "configured_edgar", lambda: edgar)
+    monkeypatch.setattr("app.news.ingestion.configured_edgar", lambda: edgar)
+    monkeypatch.setattr(SampleAdapter, "fetch", editorial)
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page()
+        page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(address + "/") else route.abort())
+        page.goto(address)
+        page.get_by_role("button", name="Importar cartera", exact=True).click()
+        page.get_by_label("Cuenta de Investing.com").fill("Apple y Orion F8")
+        page.get_by_label("CSV de Investing.com Holdings").set_input_files(fixture_dir / "f8_holdings.csv")
+        page.get_by_role("button", name="Vista previa").click()
+        page.get_by_role("button", name="Importar", exact=True).click()
+        news = page.get_by_role("region", name="Noticias")
+        expect(news.locator("#news-portfolio")).to_contain_text("Valoración del CSV")
+        assert calls == []
+        news.get_by_text("Configurar fuentes", exact=True).click()
+        for source in news.locator('input[name="enabled"]').all():
+            source.uncheck()
+        news.get_by_role("checkbox", name="Activar Investing.com · Noticias").check()
+        news.get_by_role("checkbox", name="Activar SEC EDGAR · Presentaciones").check()
+        news.get_by_label("Máximo de noticias").fill("10")
+        news.get_by_role("button", name="Guardar fuentes").click()
+        expect(news.get_by_text("Preferencias guardadas.", exact=False)).to_be_visible()
+        news.get_by_text("Configurar fuentes", exact=True).click()
+        selection = prepare(page, address)
+        for title, excerpt in (("Apple presenta nuevos productos", "Apple"),
+                               ("Orion Robotics anuncia nuevos productos", "Orion Robotics"),
+                               ("Apple Inc. · Presentación 8-K", "0000320193"),
+                               ("Orion Robotics Inc. · Presentación 8-K", "0001234567")):
+            expect(news.get_by_role("heading", name=title, exact=True)).to_be_visible()
+            detail = news.get_by_text(f"Ver evidencia de {title}", exact=True)
+            detail.click()
+            expect(detail.locator("..").locator("blockquote")).to_have_text(excerpt)
+        expect(news.locator("#news-selection > ol > li")).to_have_count(4)
+        assert calls == [SEC_DIRECTORY_URL, BASE + "CIK0000320193.json", BASE + "CIK0001234567.json"]
+        page.reload()
+        expect(page.locator("[data-selection-id]")).to_have_text(selection)
+        expect(news.locator("#news-selection > ol > li")).to_have_count(4)
+        browser.close()
+    print(f"F8 · bandeja {selection} · SEC y canal editorial simulados")

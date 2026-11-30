@@ -41,6 +41,7 @@ pytest -q
 - Cálculo de exposición directa/indirecta exacto con `Decimal`, sin mezclar divisas sin FX.
 - Informe persistido e inmutable ligado a versión de cartera, perfil y snapshot documental.
 - Dashboard con importación y selección de carteras de Investing.com Holdings. **Analizar cartera** fija la versión y valoración visibles y genera un informe de prueba en el worker. **Actualizar precios** solicita una nueva valoración de mercado a demanda.
+- **Actualizar noticias** usa las referencias guardadas en la versión visible de la cartera. Las fuentes editoriales de muestra pueden cubrir posiciones fuera de la demo. SEC EDGAR, opcional, usa el directorio oficial para resolver el CIK y muestra por separado las identidades ambiguas, las ventanas sin novedades y los fallos de consulta. [Configuración y verificación](docs/arquitectura/PLAN_CODEX_DEMO_FUENTES_Y_EVIDENCIA.md#f8-identidad-de-cartera)
 
 ## Limitaciones deliberadas de este incremento
 

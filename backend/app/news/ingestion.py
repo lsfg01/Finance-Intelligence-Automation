@@ -49,6 +49,8 @@ def ingest(
     adapters: Mapping[tuple[str, str], Adapter] | None = None, *,
     channel_windows: Mapping[tuple[str, str, str], Window] | None = None,
     edgar_ciks: tuple[str, ...] = (), edgar: EdgarClient | None = None,
+    edgar_names: Mapping[str, str] | None = None,
+    edgar_gaps: tuple[str, ...] = (), edgar_directory_error: str | None = None,
     manual: bool = True, max_pages: int = 16, max_bytes: int = 512_000, max_seconds: float = 5,
 ) -> IngestionResult:
     validate_channels(config)
@@ -68,8 +70,11 @@ def ingest(
             continue
 
         partitions = edgar_ciks if key == EDGAR_KEY else ("",)
-        if not partitions:
-            result = Coverage(**attrs, status="empty", gaps=("La cartera no tiene emisores EDGAR admitidos",))
+        if not partitions or (key == EDGAR_KEY and (edgar_gaps or edgar_directory_error)):
+            result = Coverage(
+                **attrs, status="failed" if edgar_directory_error else "empty", error=edgar_directory_error,
+                gaps=edgar_gaps or (() if edgar_directory_error else ("La cartera no tiene emisores EDGAR admitidos",)),
+            )
             with store.transaction() as conn:
                 _record(conn, result, clock())
             coverage.append(result)
@@ -77,7 +82,8 @@ def ingest(
             try:
                 if key == EDGAR_KEY:
                     edgar = edgar or configured_edgar()
-                    adapter = EdgarAdapter(edgar, partition, channel.content_types or section.content_types)
+                    adapter = EdgarAdapter(edgar, partition, channel.content_types or section.content_types,
+                                           (edgar_names or {}).get(partition))
                 else:
                     adapter = adapters.get(key, SampleAdapter())
             except EdgarError as error:

@@ -12,6 +12,7 @@
   sources_disabled:'Todas las fuentes están desactivadas.',
   manual_links_only:'Las fuentes activas son enlaces de lectura manual.',
   no_new_documents:'Las fuentes consultadas no devolvieron novedades para el periodo.',
+  no_resolved_sources:'Las fuentes activas carecen de una identidad que permita consultarlas.',
   no_relevant_documents:'Ninguna publicación cumple las reglas de selección.',
   identidad_ambigua:'Identidad ambigua', mencion_incidental:'Mención incidental',
   sin_permiso:'Campo sin permiso de cita', sin_relacion_documental:'Sin relación documental',
@@ -264,7 +265,7 @@
    const name = manualUrl ? 'Enlace de lectura' : publisher(row.source_id,row.section);
    return `<li><strong>${esc(name)} · ${esc(label(row.section))}</strong>
    ${row.partition ? ` · CIK ${esc(row.partition)}` : ''}
-   · ${esc(label(row.status))} · ${row.received} recibidas, ${row.admitted} admitidas
+   · ${esc(row.status === 'empty' && !row.interval && row.gaps?.length ? 'Sin cobertura' : label(row.status))} · ${row.received} recibidas, ${row.admitted} admitidas
    ${row.interval ? `<br><span class="small muted">${esc(date(row.interval.start))} a ${esc(date(row.interval.end))}</span>` : ''}
    ${row.status === 'link' ? `<br>${link(manualUrl,'Abrir enlace de lectura')}` : ''}
    ${row.error ? `<br>${esc(row.error)}` : ''}
@@ -309,6 +310,10 @@
     content.innerHTML += discarded.length ? `<ul>${discarded.map(item=>
      `<li><code>${esc(item.document_version_id)}</code> · ${esc(label(item.reason))}</li>`).join('')}</ul>` :
      '<p>No hay candidatos descartados en esta bandeja.</p>';
+    if (record.positions_without_identity?.length) {
+     const names = record.positions_without_identity.map(id=>esc(holdings.get(id) || id));
+     content.innerHTML += `<p>Posiciones sin referencias utilizables para noticias · ${names.join(', ')}</p>`;
+    }
    } catch (error) {
     content.textContent = error.message;
     delete audit.dataset.loaded;
@@ -325,7 +330,7 @@
    }
    if (result.status === 'sealed' || result.status === 'failed') {
     showSelection(result);
-    if (result.status === 'sealed') retry = undefined;
+    if (result.status === 'sealed' || result.new_selection_required) retry = undefined;
     return;
    }
    status(result.status === 'queued' ? 'Noticias en cola…' : 'Preparando noticias…');
@@ -416,7 +421,8 @@
   holdings = new Map((data?.portfolio.positions || []).map(item=>{
    const quote = data?.imported?.export.rows.find(row=>row.instrument_id === item.instrument_id &&
     row.listing_id === item.listing_id);
-   return [item.position_id, quote?.label || item.instrument_id];
+   const reference = item.references?.[0];
+   return [item.position_id, quote?.label || reference?.original_symbol || reference?.name || item.instrument_id];
   }));
   el('news-selection').replaceChildren();
   showHistory();

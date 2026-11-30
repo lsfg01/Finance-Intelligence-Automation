@@ -12,7 +12,10 @@ from uuid import uuid4
 from pydantic import AwareDatetime, Field, StringConstraints
 
 from .fixtures import DEMO_INSTRUMENTS, DEMO_LISTINGS
-from .models import Account, AssetType, CalendarDate, Currency, DomainModel, ExactDecimal, Instrument, Listing, PortfolioSnapshot, Position
+from .models import (
+    Account, AssetType, CalendarDate, Currency, DomainModel, ExactDecimal, HoldingReference,
+    Instrument, Listing, PortfolioSnapshot, Position,
+)
 
 
 class HoldingsSource(DomainModel):
@@ -80,6 +83,8 @@ class HoldingRow(DomainModel):
     economics: HoldingEconomics | None = None
     lots: tuple[HoldingLot, ...] | None = None
     warnings: tuple[str, ...] = ()
+    reference: HoldingReference | None = None
+    lot_references: tuple[HoldingReference, ...] = ()
 
 
 class InvestingExport(DomainModel):
@@ -98,6 +103,8 @@ HEADERS = {
     "symbol": {"symbol", "ticker", "ticker symbol", "simbolo"},
     "name": {"name", "instrument", "instrument name", "nombre", "instrumento"},
     "isin": {"isin"},
+    "provider_id": {"provider id", "instrument id", "asset id", "id del instrumento"},
+    "asset_class": {"asset class", "asset type", "security type", "clase de activo", "tipo de activo"},
     "exchange": {"exchange", "stock exchange", "market", "bolsa", "mercado"},
     "currency": {"currency", "moneda", "divisa"},
     "quantity": {"quantity", "qty", "amount", "shares", "units", "cantidad", "acciones", "unidades"},
@@ -106,7 +113,6 @@ HEADERS = {
 }
 
 NAME_ALIASES = {"microsoft corp": "microsoft", "microsoft corporation": "microsoft"}
-INVESTING_SYMBOLS = {"MSFT.O": "MSFT", "NVDA.O": "NVDA"}
 INVESTING_EXCHANGES = {("SPY", "nyse"): "NYSE Arca"}
 POSITION_SECTIONS = {"resumen de posiciones", "positions summary", "position summary", "open positions summary",
                      "posiciones abiertas", "open positions"}
@@ -141,7 +147,35 @@ EXCHANGES = {
     "london": "XLON", "lse": "XLON", "londres": "XLON", "xlon": "XLON",
     "madrid": "XMAD", "bolsa de madrid": "XMAD", "xmad": "XMAD",
     "nyse arca": "ARCX", "nysearca": "ARCX", "arca": "ARCX", "arcx": "ARCX",
+    "new york stock exchange": "XNYS", "nyse": "XNYS", "xnys": "XNYS",
+    "nyse american": "XASE", "amex": "XASE", "xase": "XASE",
+    "cboe": "BATS", "bats": "BATS", "iex": "IEXG",
 }
+
+
+def investing_reference(fields: dict[str, str]) -> HoldingReference:
+    symbol = fields.get("symbol", "")
+    exchange = fields.get("exchange", "")
+    mic = EXCHANGES.get(normalize(exchange))
+    ticker = symbol.upper()
+    normalization = None
+    if mic == "XNAS" and re.fullmatch(r"[A-Z0-9]+\.O", ticker):
+        ticker = ticker.removesuffix(".O")
+        normalization = "investing.com: Nasdaq .O"
+    return HoldingReference(
+        provider="investing.com", name=fields.get("name") or None,
+        original_symbol=symbol or None, ticker=ticker or None, exchange=exchange or None, mic=mic,
+        isin=fields.get("isin") or None, provider_id=fields.get("provider_id") or None,
+        asset_class=fields.get("asset_class") or None, currency=fields.get("currency") or None,
+        normalization=normalization,
+    )
+
+
+def historical_investing_reference(row: HoldingRow) -> HoldingReference:
+    label = row.label
+    isin = label if re.fullmatch(r"[A-Z]{2}[A-Z0-9]{9}[0-9]", label.upper()) else ""
+    symbol = label if label != row.name and not isin else ""
+    return investing_reference({"symbol": symbol, "isin": isin, "name": row.name, "exchange": row.exchange})
 
 
 def resolve_holding(
@@ -253,12 +287,13 @@ def _read_row(line: int, fields: dict[str, str], *, lot: bool, english: bool) ->
     except ValueError:
         quantity = None
     exchange, symbol, name = (fields.get(key, "") for key in ("exchange", "symbol", "name"))
-    ticker = INVESTING_SYMBOLS.get(symbol.upper(), symbol)
+    identity = investing_reference(fields)
+    ticker = identity.ticker or ""
     instrument, listing, unmapped = resolve_holding(
         symbol=ticker, exchange=INVESTING_EXCHANGES.get((ticker.upper(), normalize(exchange)), exchange),
         currency=fields.get("currency", ""), isin=fields.get("isin", ""), name=name,
     )
-    label = symbol or fields.get("isin", "") or name
+    label = symbol or fields.get("isin", "") or name or fields.get("provider_id", "")
     instrument_id = instrument.instrument_id if instrument and not unmapped else None
     if instrument_id is None and label:
         key = json.dumps((normalize(label), normalize(exchange)), ensure_ascii=False)
@@ -273,7 +308,7 @@ def _read_row(line: int, fields: dict[str, str], *, lot: bool, english: bool) ->
         "Cantidad inválida" if quantity is None or quantity <= 0 else None,
         "Tipo de posición incompatible con tenencias largas" if not is_long else None,
         "Fecha de referencia inválida" if warnings else None,
-        "Falta símbolo, nombre o ISIN" if not label else None,
+        "Falta símbolo, nombre, ISIN o identificador del proveedor" if not label else None,
     ]
     def money(key: str, fallback: str | None = None) -> Money | None:
         return _values(fields, key, lambda value: _money(value, fallback, english=english), warnings)
@@ -312,7 +347,7 @@ def _read_row(line: int, fields: dict[str, str], *, lot: bool, english: bool) ->
         instrument_id=instrument_id,
         listing_id=listing.listing_id if listing else None, side="long" if is_long else None,
         issue=" · ".join(issue for issue in issues if issue) or None, economics=economics,
-        warnings=tuple(warnings),
+        warnings=tuple(warnings), reference=identity,
     ), detail
 
 
@@ -329,7 +364,7 @@ def _columns(header: list[str]) -> dict[str, int]:
 
 
 def _has_holdings_columns(columns: dict[str, int]) -> bool:
-    return "quantity" in columns and bool(columns.keys() & {"symbol", "isin", "name"})
+    return "quantity" in columns and bool(columns.keys() & {"symbol", "isin", "name", "provider_id"})
 
 
 def _reference_from_filename(filename: str, *, english: bool) -> date | None:
@@ -358,7 +393,7 @@ def read_investing(text: str, filename: str = "") -> InvestingExport:
             english = normalize(header[columns["quantity"]]) in {"quantity", "qty", "amount", "shares", "units"}
             break
     else:
-        raise ValueError("El CSV Holdings necesita una columna de cantidad y otra de símbolo, nombre o ISIN")
+        raise ValueError("El CSV Holdings necesita una columna de cantidad y otra de identificación del instrumento")
 
     summary: list[HoldingRow] = []
     details: list[tuple[HoldingRow, HoldingLot | None]] = []
@@ -414,11 +449,14 @@ def read_investing(text: str, filename: str = "") -> InvestingExport:
 
     keys = {identity(row) for row in summary if row.instrument_id is not None}
     lots_by_key: dict[tuple, list[HoldingLot]] = {}
+    lot_references: dict[tuple, list[HoldingReference]] = {}
     for row, lot in details:
         if row.issue or lot is None or identity(row) not in keys:
             issue = row.issue or "Lote sin posición correspondiente en el resumen"
             raise ValueError(f"Posiciones abiertas, fila {row.line}: {issue}")
         lots_by_key.setdefault(identity(row), []).append(lot)
+        if row.reference:
+            lot_references.setdefault(identity(row), []).append(row.reference)
     seen: set[tuple] = set()
     rows = []
     listed_labels = {normalize(row.label) for row in summary if row.exchange}
@@ -434,7 +472,8 @@ def read_investing(text: str, filename: str = "") -> InvestingExport:
                 issue = "Posición duplicada en el resumen"
             if not issue and lots is not None and sum(lot.quantity for lot in lots) != row.quantity:
                 issue = "Las cantidades de los lotes no coinciden con la posición"
-            rows.append(row.model_copy(update={"lots": lots, "issue": issue}))
+            references = tuple(ref for ref in dict.fromkeys(lot_references.get(key, ())) if ref != row.reference)
+            rows.append(row.model_copy(update={"lots": lots, "lot_references": references, "issue": issue}))
             seen.add(key)
     references = {row.reference_date for row in rows if row.reference_date is not None}
     if len(references) > 1:
@@ -454,6 +493,7 @@ def build_holdings(
     loaded_at: datetime, *, base_currency: str = "EUR",
 ) -> tuple[PortfolioSnapshot, HoldingsSource]:
     quantities: dict[tuple[str, str | None, date], Decimal] = {}
+    identities: dict[tuple[str, str | None, date], list[HoldingReference]] = {}
     references = [row.reference_date for row in rows if row.reference_date is not None]
     if any(reference > loaded_at.date() for reference in references):
         raise ValueError("La fecha de referencia es posterior a la carga")
@@ -466,12 +506,16 @@ def build_holdings(
                 raise ValueError("La carga contiene posiciones sin resolver")
             key = (row.instrument_id, row.listing_id, row.reference_date or as_of)
             quantities[key] = quantities.get(key, Decimal(0)) + row.quantity
+            for identity in (row.reference, *row.lot_references):
+                if identity is not None:
+                    identities.setdefault(key, []).append(identity)
     return PortfolioSnapshot(
         snapshot_id=str(uuid4()), portfolio_id=account.account_id, version=1,
         base_currency=base_currency, accounts=(account,), as_of=as_of, is_simulated=True,
         positions=tuple(
             Position(position_id=f"{account.account_id}:{listing or instrument}:{day}", account_id=account.account_id,
-                     instrument_id=instrument, listing_id=listing, quantity=quantity, as_of=day)
+                     instrument_id=instrument, listing_id=listing, quantity=quantity, as_of=day,
+                     references=tuple(dict.fromkeys(identities.get((instrument, listing, day), ()))))
             for (instrument, listing, day), quantity in quantities.items()
         ),
     ), HoldingsSource(provider=provider, reference_date=reference, loaded_at=loaded_at)

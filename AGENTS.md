@@ -12,6 +12,8 @@ El [plan y registro de fuentes](docs/arquitectura/PLAN_CODEX_DEMO_FUENTES_Y_EVID
 
 F7 verificó los umbrales del selector offline. El cierre integral depende de F4B y de comprobar la bandeja visible en el recorrido de análisis. [Acta de F7](docs/arquitectura/ACTA_F7_FUENTES.md)
 
+F8 conserva las referencias por posición y versión y las usa al actualizar noticias. El recorrido de Apple y Orion se verificó desde el dashboard con EDGAR y prensa simulados. F9 queda como siguiente incremento de noticias. [Registro de F8](docs/arquitectura/PLAN_CODEX_DEMO_FUENTES_Y_EVIDENCIA.md#f8-identidad-de-cartera)
+
 Para acotar el encargo, parte del pipeline documental previsto y de las decisiones abiertas sobre fuentes, secciones y derechos de uso. Conserva procedencia y fechas de publicación, recuperación y hecho cuando se conozca. El contrato de inteligencia contiene las reglas actuales de evidencia, cita y corte temporal. [Pipeline objetivo](docs/arquitectura/PLAN_ARQUITECTURA.md#pipeline-objetivo-una-ejecución-de-análisis) · [Decisiones pendientes](docs/arquitectura/DECISIONES_PENDIENTES.md#preguntas-de-planificación-inicial) · [Contrato de inteligencia](docs/inteligencia/CONTRATO_DATOS_UNIFICADO.md).
 
 ## Qué leer en una sesión nueva

@@ -15,6 +15,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from pydantic import HttpUrl
 
 from .contracts import DocumentField, PortfolioScope, Window
+from .identities import SEC_DIRECTORY_URL
 from .sources import EDGAR_ISSUERS, Page, Publication, Section
 
 
@@ -68,11 +69,18 @@ class EdgarClient:
                 self.pause(delay)
             self.next_request = max(self.next_request, self.timer()) + REQUEST_INTERVAL
 
-    def fetch(self, cik: str, filename: str) -> dict:
+    def fetch(self, cik: str, filename: str, *, resolved_cik: str | None = None) -> dict:
         prefix = f"CIK{cik}"
-        if cik not in EDGAR_ISSUERS or not re.fullmatch(rf"{prefix}(?:-submissions-[0-9]+)?\.json", filename):
+        if (not re.fullmatch(r"[0-9]{10}", cik) or (resolved_cik != cik and cik not in EDGAR_ISSUERS)
+                or not re.fullmatch(rf"{prefix}(?:-submissions-[0-9]+)?\.json", filename)):
             raise EdgarError("Destino SEC EDGAR no permitido")
-        request = Request(BASE + filename, headers={"User-Agent": self.user_agent, "Accept": "application/json"})
+        return self._json(BASE + filename)
+
+    def fetch_directory(self) -> dict:
+        return self._json(SEC_DIRECTORY_URL)
+
+    def _json(self, url: str) -> dict:
+        request = Request(url, headers={"User-Agent": self.user_agent, "Accept": "application/json"})
         for attempt in range(2):
             self._wait()
             try:
@@ -130,16 +138,18 @@ def _live_client(contact: str) -> EdgarClient:
 
 
 class EdgarAdapter:
-    def __init__(self, client: EdgarClient, cik: str, forms: tuple[str, ...]):
+    def __init__(self, client: EdgarClient, cik: str, forms: tuple[str, ...], name: str | None = None):
         self.client = client
         self.cik = cik
         self.forms = forms
+        self.name = name or NAMES.get(EDGAR_ISSUERS.get(cik), f"CIK {cik}")
+        self.resolved_cik = cik if name else None
         self.archives: list[str] = []
 
     def fetch(self, section: Section, window: Window, cursor: str | None, page: str | None) -> Page:
         try:
             if page is None:
-                data = self.client.fetch(self.cik, f"CIK{self.cik}.json")
+                data = self.client.fetch(self.cik, f"CIK{self.cik}.json", resolved_cik=self.resolved_cik)
                 if int(data["cik"]) != int(self.cik):
                     raise EdgarError("El CIK de la respuesta SEC EDGAR no coincide")
                 filings = data["filings"]
@@ -152,7 +162,7 @@ class EdgarAdapter:
             else:
                 if not self.archives or page != self.archives.pop(0):
                     raise EdgarError("Página SEC EDGAR fuera del índice")
-                records = self.client.fetch(self.cik, page)
+                records = self.client.fetch(self.cik, page, resolved_cik=self.resolved_cik)
             entries = self._entries(records, window)
         except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
             raise EdgarError("Datos SEC EDGAR incompletos o inválidos") from None
@@ -191,7 +201,7 @@ class EdgarAdapter:
         return tuple(result)
 
     def _publication(self, form, accession, filed, accepted_at, published) -> Publication:
-        name = NAMES[EDGAR_ISSUERS[self.cik]]
+        name = self.name
         values = {
             "cik": self.cik, "accessionNumber": accession, "form": form, "filingDate": filed.isoformat(),
             "title": f"{name} · Presentación {form}",

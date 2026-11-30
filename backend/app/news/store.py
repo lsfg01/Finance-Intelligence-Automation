@@ -46,6 +46,11 @@ class NewsStore:
                     recorded_at TEXT NOT NULL,
                     coverage_json TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS news_sec_directories (
+                    digest TEXT PRIMARY KEY,
+                    fetched_at TEXT NOT NULL,
+                    payload_json TEXT NOT NULL
+                );
                 CREATE TABLE IF NOT EXISTS news_selection_jobs (
                     id TEXT PRIMARY KEY,
                     request_key TEXT UNIQUE,
