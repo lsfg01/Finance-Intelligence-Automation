@@ -4,6 +4,10 @@
 
 La demo de Investing.com está aceptada manualmente. **Importar cartera** guarda las posiciones, los lotes y la valoración del CSV sin consultar proveedores. **Actualizar precios** guarda otra valoración a petición. **Analizar cartera** fija la valoración visible y utiliza el worker existente para generar un informe determinista sobre ese snapshot. SQLite conserva las versiones, valoraciones e informes históricos de I0. [Acta de cierre y evidencia](docs/historico/cartera/CIERRE_DEMO_INVESTING.md) · [Uso de la demo](README.md#cargar-carteras-ficticias-desde-el-dashboard).
 
+El refresco de carteras de Investing.com resuelve ticker y mercado en EODHD y usa el ISIN como alternativa. La prueba de API con respuestas simuladas cubre posiciones fuera del catálogo y una cartera guardada con el formato anterior. Se verificaron en vivo la resolución y el precio de SAP en Xetra, Apple en Nasdaq, SPY en NYSE Arca, un fondo europeo por ISIN y oro spot `XAUUSD.FOREX`. Las series que carecen de una valoración directa se muestran como cotizaciones de referencia. [Datos de mercado](README.md#datos-de-mercado).
+
+También se verificó el refresco en vivo de `BTC/USD` con mercado Investing.com y de `.IBEX` como referencia. Ambos se resuelven mediante coincidencias exactas en los catálogos de EODHD. La prueba con los siete símbolos públicos obtuvo seis cotizaciones. `GDAXIEX.DE` exige un identificador adicional para determinar la clase del ETF.
+
 La consulta autenticada de Alpaca Paper y el consumidor definitivo de inteligencia quedan pendientes. El diálogo marca Alpaca Paper como pendiente. Las pruebas de cartera cubren las integraciones simuladas y el CSV nativo de demo se verificó desde el dashboard. [Decisiones de cartera real](docs/arquitectura/DECISIONES_PENDIENTES.md#cartera-real).
 
 ## Siguiente incremento: módulo de fuentes
