@@ -16,7 +16,7 @@ Rama `feat/fuentes-evidencia`. Estado inicial limpio. Base `631416b7a86b15d1f94a
 | F3 | Verificado | `backend/app/news/{relevance,selection}.py`, `docs/ejemplos/composicion_spy_simulada.json` | Comando enfocado de F3: 12 aprobadas. Suite: 139 aprobadas. | Con K=2 aparecen D01/D02 y D03 por fecha de publicación. D04 asciende con K=3. Sin Investing quedan D03 y D04. El empate conserva orden y razones con entrada invertida. NVIDIA obtiene vínculo por SPY solo con composición admisible. Un sellado previo a la corrección conserva el título original. | F4 |
 | F4A | Verificado | Rama `feat/fuentes-evidencia` sobre `bb0349f`. `backend/app/news/jobs.py` y `tests/test_news_history.py` | Pruebas enfocadas F0–F4A: 67 aprobadas. Suite offline: 146 aprobadas. | S1 y S2 se sellaron para la misma cartera y valoración. Tras reiniciar, S1 devolvió exactamente la misma respuesta HTTP y auditoría. La base de la prueba mantuvo 0 trabajos de análisis y 0 informes. El reintento tras un fallo de sellado dejó un solo manifiesto. | F4B |
 | F4B | Pendiente de coordinación | `AGENTS.md` y sección «Trabajo en componentes compartidos» del plan de arquitectura | Pendiente | **Analizar cartera** consumirá exclusivamente la selección sellada que se veía al pulsar y vinculará su ID al informe. | Acordar la integración con el responsable de inteligencia |
-| F5 | Pendiente | — | — | — | Dashboard y Chromium |
+| F5 | Bandeja verificada en navegador | Rama `feat/fuentes-evidencia` sobre `b1156e3`. `frontend/news.js` y `checks/browser/test_sources_dashboard.py` | Navegador: 4 aprobadas. Suite offline: 146 aprobadas. | A 390 px se verificó el acceso al selector, la importación del CSV y la reapertura de S1 después de S2. Se probaron la recuperación tras una petición de cartera bloqueada y la recarga tras un fallo de inicio de scripts. | Repetir el recorrido combinado de F5 tras F4B |
 | F6 | Pendiente | — | — | — | EDGAR con transporte inyectado |
 | F7 | Pendiente | — | — | — | Evaluación y cierre |
 
@@ -56,7 +56,7 @@ La misma frontera rige para una futura incorporación de IA. Un clasificador pod
 | F3 | Top determinista explicable | Verificado según el registro local |
 | F4A | Preparación, sellado y lectura por `selection_id` en Fuentes | Verificado según el registro local |
 | F4B | Entrega de la selección visible a análisis y vínculo con el informe | Pendiente del acuerdo con el responsable del consumidor |
-| F5 | Bandeja operable tras F4A y recorrido de análisis tras F4B | Pendiente |
+| F5 | Bandeja operable tras F4A y recorrido de análisis tras F4B | Bandeja verificada. Recorrido de análisis pendiente de F4B |
 | F6 | Conector EDGAR comprobable de forma aislada | Pendiente |
 | F7 | Evaluación reproducible y entrega a inteligencia | Pendiente |
 
@@ -238,6 +238,14 @@ El POST en `/api/news/selections` recibe `portfolio_selection` y `evidence_reque
 **Aceptación.** En un navegador, importar el CSV, seleccionar las fuentes y pulsar **Actualizar noticias**. Abrir una tarjeta y verificar S1. Tras integrar F4B, analizar S1, cambiar los filtros y volver a pulsar **Actualizar noticias** para generar S2. Reabrir el primer informe y comprobar que sigue mostrando S1. La bandeja vacía y un fallo de fuente se distinguen. Probar teclado y el ancho móvil de la demo.
 
 **Prueba.** Añadir un test de navegador repetible con Chromium, API y worker reales, SQLite temporal y conectores offline. Si el repo sigue sin infraestructura de navegador, usar Playwright como dependencia **solo de desarrollo** en el extra `ui`. Preparación única `python -m pip install -e '.[dev,ui]'` y `python -m playwright install chromium`. Ejecutar `python -m pytest -q checks/browser/test_sources_dashboard.py`. Conservar los pasos manuales, ID de los dos informes y resultado del recorrido. La validación de navegador debe ejecutarse explícitamente al cerrar F5 y F7.
+
+**Recorrido de la bandeja.** Con la API y el worker en ejecución, abrir el dashboard e importar `tests/fixtures/investing_holdings_demo_25112026.csv` desde **Importar cartera**. En **Noticias**, abrir **Configurar fuentes**, desactivar Citadel Securities, activar Centros de datos, fijar el máximo en dos y guardar. Elegir **Escenario de demo · 20–27 nov 2026** y pulsar **Actualizar noticias**. Abrir la evidencia de Microsoft, la cobertura y **Por qué quedó fuera** para ver la tarjeta de Centros de datos. Desactivar Investing.com, guardar y actualizar para obtener S2. Elegir la primera bandeja en **Bandejas guardadas** y recargar para comprobar que conserva S1.
+
+**Selección de cartera.** En **Noticias**, **Elegir cartera** o **Cambiar cartera** lleva el foco al selector **Cartera activa**. La bandeja muestra el nombre y el tipo de valoración. Si falta una valoración para **Demo multiactivo I1**, **Crear valoración simulada** guarda una y habilita **Actualizar noticias**. La alternativa **Importar CSV** abre el diálogo de importación y la confirmación selecciona la cartera con la valoración del CSV. El test de navegador también verifica que preparar la valoración simulada deja cero trabajos de noticias.
+
+**Recuperación de la carga.** El dashboard usa una versión derivada del contenido de cada script y solicita revalidar el HTML para cargar las versiones correspondientes. Chromium verificó que un script que no inicializa la cartera muestra **Recargar dashboard**. Una petición de cartera interrumpida por el límite de espera muestra **Reintentar carga**. Una segunda petición satisfactoria vuelve a habilitar el selector.
+
+**Evidencia de navegador.** Playwright 1.65.2 y Chromium 159.0.8154.6, viewport de 390 × 844, Uvicorn y entrada real del worker `--once`, SQLite temporal y fuentes simuladas. La prueba accionó controles con teclado y bloqueó las peticiones web externas. S1 `8a76d65e-8d68-47a9-8ac5-92b9734811e2` mostró Microsoft → NVIDIA. S2 `9afc6b68-25c3-4c12-84b5-bd8f72b875c3` mostró NVIDIA → Centros de datos. Reabrir S1 recuperó Microsoft → NVIDIA con el mismo ID y cero POST nuevos. Se verificaron también la bandeja vacía, el enlace de lectura con cero peticiones automáticas y la cobertura parcial con un error simulado. La base mantuvo cero trabajos de análisis y cero informes. Los IDs de informe y su reapertura quedan para el recorrido con F4B.
 
 ### F6. Conector opcional SEC EDGAR
 

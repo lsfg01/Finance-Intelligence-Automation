@@ -3,6 +3,7 @@ const portfolioSelect = byId('portfolio-select');
 const analysisButton = byId('run');
 const importButton = byId('open-import');
 const priceButton = byId('refresh-prices');
+const simulatedPriceButton = byId('simulate-prices');
 const importedViewButton = byId('show-imported');
 const importDialog = byId('import-dialog');
 const importForm = byId('import-holdings');
@@ -16,8 +17,10 @@ const reportSelect = byId('report-select');
 let active = null;
 let pendingImport = null;
 let portfolioBusy = false;
+let portfolioLoadError = '';
 let analysisBusy = false;
 let confirming = false;
+let importTrigger = importButton;
 let previewRequest = 0;
 
 const percent = value => value == null ? '—' : `${fmt(value)} %`;
@@ -44,16 +47,24 @@ function metrics(totals, calculated) {
  return items.length ? `<dl class="metrics">${items.map(([label, value])=>`<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>` : '';
 }
 function updateControls() {
+ const canSimulate = Boolean(active?.portfolio.is_simulated && !active.source && !active.valuation);
  analysisButton.hidden = !active?.valuation;
  analysisButton.disabled = analysisBusy || portfolioBusy || !active?.valuation;
  priceButton.hidden = !active;
  priceButton.disabled = portfolioBusy;
+ simulatedPriceButton.hidden = !canSimulate;
+ simulatedPriceButton.disabled = portfolioBusy;
  importButton.classList.toggle('secondary', Boolean(active));
  importButton.textContent = active ? 'Importar…' : 'Importar cartera';
  importButton.disabled = portfolioBusy;
  portfolioSelect.disabled = portfolioBusy;
  importedViewButton.hidden = !active?.imported || active.valuation_mode === 'imported';
  importedViewButton.disabled = portfolioBusy;
+ window.dispatchEvent(new CustomEvent('portfolio:valuation', {detail:{
+  data:active, busy:portfolioBusy, canSimulate,
+  name:active ? portfolioSelect.selectedOptions[0]?.textContent : null,
+  error:portfolioLoadError,
+ }}));
 }
 const identity = row => JSON.stringify([row.instrument_id,row.listing_id]);
 const coverage = {COMPLETE:'Completa', PARTIAL:'Parcial', MISSING:'Sin importes calculados en moneda base'};
@@ -154,11 +165,11 @@ async function selectPortfolio(view) {
  sessionStorage.setItem('active-portfolio', id);
  const query = new URLSearchParams({portfolio_id:id});
  if (view) query.set('view',view);
- renderValuation(id ? await api('/api/portfolio/valuation?' + query) : null);
+ renderValuation(id ? await api('/api/portfolio/valuation?' + query,{signal:AbortSignal.timeout(8000)}) : null);
 }
 
 async function loadPortfolios(selected = sessionStorage.getItem('active-portfolio')) {
- const choices = await api('/api/portfolio/holdings');
+ const choices = await api('/api/portfolio/holdings',{signal:AbortSignal.timeout(8000)});
  portfolioSelect.replaceChildren(new Option('Ninguna cartera',''), ...choices.map(row=>new Option(row.name,row.portfolio_id)));
  portfolioSelect.value = selected !== null && [...portfolioSelect.options].some(option=>option.value === selected)
   ? selected : choices.find(row=>row.portfolio_id.startsWith('investing:'))?.portfolio_id ?? '';
@@ -167,25 +178,38 @@ async function loadPortfolios(selected = sessionStorage.getItem('active-portfoli
 
 async function portfolioOperation(action, statusId) {
  portfolioBusy = true;
+ if (statusId === 'valuation-status') {
+  portfolioLoadError = '';
+  byId(statusId).textContent = 'Cargando cartera…';
+ }
  updateControls();
  const message = byId(statusId);
  message.hidden = false;
  try { await action(); }
- catch (error) { message.textContent = error.message; }
+ catch (error) {
+  const detail = error.name === 'TimeoutError' ? 'La API tardó demasiado en responder.' : error.message;
+  message.textContent = detail;
+  if (statusId === 'valuation-status') portfolioLoadError = detail;
+ }
  finally { portfolioBusy = false; updateControls(); }
 }
 
+window.addEventListener('portfolio:retry',()=>portfolioOperation(()=>loadPortfolios(),'valuation-status'));
 portfolioSelect.addEventListener('change',()=>portfolioOperation(async()=>{
  byId('refresh-status').hidden = true;
  renderValuation(null);
  await selectPortfolio();
 },'valuation-status'));
-priceButton.addEventListener('click',()=>portfolioOperation(async()=>{
- byId('refresh-status').textContent = 'Actualizando precios…';
- const query = new URLSearchParams({portfolio_id:portfolioSelect.value, mode:'live'});
- renderValuation(await api('/api/portfolio/refresh-prices?' + query,{method:'POST'}));
- byId('refresh-status').textContent = 'Valoración de mercado guardada.';
-},'refresh-status'));
+function refreshPrices(mode) {
+ return portfolioOperation(async()=>{
+  byId('refresh-status').textContent = 'Actualizando precios…';
+  const query = new URLSearchParams({portfolio_id:portfolioSelect.value, mode});
+  renderValuation(await api('/api/portfolio/refresh-prices?' + query,{method:'POST'}));
+  byId('refresh-status').textContent = mode === 'simulated' ? 'Valoración simulada guardada.' : 'Valoración de mercado guardada.';
+ },'refresh-status');
+}
+priceButton.addEventListener('click',()=>refreshPrices('live'));
+simulatedPriceButton.addEventListener('click',()=>refreshPrices('simulated'));
 importedViewButton.addEventListener('click',()=>portfolioOperation(async()=>{
  await selectPortfolio('imported');
  byId('refresh-status').hidden = true;
@@ -207,7 +231,8 @@ function setSource(file) {
 document.querySelectorAll('input[name="import-source"]').forEach(input=>{
  input.addEventListener('change',()=>setSource(input.id !== 'account-source'));
 });
-importButton.addEventListener('click',()=>{
+function openImport(event) {
+ importTrigger = event.currentTarget;
  importForm.reset();
  accountInput.value = active?.source?.provider === 'investing.com'
   ? active.portfolio.accounts[0].name.replace(/^Investing\.com · /,'') : '';
@@ -216,12 +241,14 @@ importButton.addEventListener('click',()=>{
  setSource(true);
  importDialog.showModal();
  fileSource.focus();
-});
+}
+importButton.addEventListener('click',openImport);
+byId('news-import').addEventListener('click',openImport);
 cancelButton.addEventListener('click',()=>importDialog.close());
 importDialog.addEventListener('cancel',event=>{ if (confirming) event.preventDefault(); });
 importDialog.addEventListener('close',()=>{
  clearPreview();
- importButton.focus();
+ (importTrigger.hidden ? importButton : importTrigger).focus();
 });
 accountInput.addEventListener('input',clearPreview);
 fileInput.addEventListener('change',clearPreview);

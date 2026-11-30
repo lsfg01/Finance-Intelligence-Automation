@@ -30,6 +30,18 @@
     .dialog-actions{position:sticky;bottom:-20px;background:#fff;border-top:1px solid #dbe3ea;margin:12px -20px -20px;padding:12px 20px}
     .table-scroll table{min-width:660px}
     summary{cursor:pointer;color:#215caa}
+    .news-list{padding-left:1.4rem}
+    .news-list>li{border-top:1px solid #dbe3ea;padding:14px 2px;margin:0}
+    .news-list h3{font-size:1rem;margin:4px 0 8px;overflow-wrap:anywhere}
+    .news-list p,.news-detail p{margin:6px 0;overflow-wrap:anywhere}
+    .news-detail{margin:12px 0}
+    .news-detail blockquote{border-left:3px solid #afc5dc;margin:8px 0;padding-left:12px;overflow-wrap:anywhere}
+    .source-fields{padding:10px 0;border-bottom:1px solid #e5ebf0}
+    .source-fields h3{font-size:.95rem;margin:0;overflow-wrap:anywhere}
+    .source-fields .holdings-controls{margin:6px 0}
+    #news-manual{padding:0;border:0;margin:0;min-width:0}
+    #news-history{max-width:min(100%,22rem)}
+    #news-status[data-tone="problem"]{color:#8c351b}
     :focus-visible{outline:2px solid #215caa;outline-offset:3px}
     [hidden]{display:none!important}
     @media(max-width:750px){.cards{grid-template-columns:1fr}header{padding:22px}}
@@ -49,6 +61,7 @@
     <div class="holdings-controls">
       <button id="run" hidden>Analizar cartera</button>
       <button id="refresh-prices" class="secondary" hidden>Actualizar precios</button>
+      <button id="simulate-prices" class="secondary" hidden>Crear valoración simulada</button>
       <button id="open-import">Importar cartera</button>
       <button id="show-imported" class="secondary" hidden>Ver valoración del CSV</button>
     </div>
@@ -83,6 +96,44 @@
       <button id="confirm-investing" type="button" hidden>Importar</button>
     </div>
   </dialog>
+  <section class="card" aria-labelledby="news-title">
+    <h2 id="news-title">Noticias</h2>
+    <div class="holdings-controls">
+      <button id="news-choose-portfolio" type="button" class="secondary" disabled>Elegir cartera</button>
+      <button id="news-import" type="button" class="secondary" hidden>Importar CSV</button>
+      <button id="news-value-portfolio" type="button" class="secondary" hidden>Crear valoración simulada</button>
+      <button id="news-retry-portfolio" type="button" class="secondary" hidden>Reintentar carga</button>
+    </div>
+    <p id="news-portfolio" class="small muted"></p>
+    <details id="news-sources" class="news-detail">
+      <summary>Configurar fuentes</summary>
+      <form id="news-config-form">
+        <div id="news-config-fields"></div>
+        <div class="holdings-controls">
+          <label>Añadir enlace de lectura <input id="news-manual-link" type="url" placeholder="https://"></label>
+          <button type="submit" class="secondary" id="news-save-sources" disabled>Guardar fuentes</button>
+          <button type="button" class="secondary" id="news-reload-sources" hidden>Recargar preferencias</button>
+        </div>
+      </form>
+      <p id="news-config-status" class="muted small" role="status"></p>
+    </details>
+    <div class="holdings-controls">
+      <label>Periodo <select id="news-window" aria-label="Periodo">
+        <option value="automatic">Desde la última actualización</option>
+        <option value="demo">Escenario de demo · 20–27 nov 2026</option>
+        <option value="manual">Periodo manual</option>
+      </select></label>
+      <fieldset id="news-manual" class="holdings-controls" hidden>
+        <legend>Periodo manual (UTC)</legend>
+        <label>Desde <input id="news-start" type="datetime-local"></label>
+        <label>Hasta <input id="news-end" type="datetime-local"></label>
+      </fieldset>
+      <button id="news-refresh" disabled>Actualizar noticias</button>
+      <label id="news-history-label" hidden>Bandejas guardadas <select id="news-history" aria-label="Bandejas guardadas"></select></label>
+    </div>
+    <p id="news-status" class="muted" role="status">Cargando cartera…</p>
+    <div id="news-selection"></div>
+  </section>
   <section class="card"><h2>Perfil del inversor</h2><div id="profile"></div></section>
   <section id="report-panel" class="card"><div class="pair"><h2>Informe</h2><span id="report-version" class="pill" hidden></span></div>
     <label id="report-picker" hidden>Informe guardado <select id="report-select"></select></label>
@@ -97,6 +148,19 @@ async function api(url, options){
  const data = await response.json().catch(()=>null);
  throw new Error(typeof data?.detail === 'string' ? data.detail : `HTTP ${response.status}`);
 }
+const newsStartupStatus = document.getElementById('news-status');
+const newsRetryPortfolio = document.getElementById('news-retry-portfolio');
+window.addEventListener('load',()=>{
+ if (newsStartupStatus.dataset.initialized) return;
+ newsStartupStatus.textContent = 'No se pudo iniciar el dashboard. Recarga la página.';
+ newsStartupStatus.dataset.tone = 'problem';
+ newsRetryPortfolio.textContent = 'Recargar dashboard';
+ newsRetryPortfolio.hidden = false;
+});
+newsRetryPortfolio.addEventListener('click',()=>{
+ if (newsStartupStatus.dataset.initialized) window.dispatchEvent(new Event('portfolio:retry'));
+ else location.reload();
+});
 async function refresh(){
  const profile = await api('/api/profile');
  document.getElementById('profile').innerHTML=`<p><strong>${esc(profile.data.name)}</strong> · versión ${profile.version}</p><p>Horizonte: ${esc(profile.data.horizon)}</p><p>Riesgo: ${esc(profile.data.risk_tolerance)}</p><p class="muted small">${profile.data.constraints.map(esc).join(' · ')}</p>`;
@@ -130,6 +194,7 @@ async function showReport(id){
  ${intelligenceSection(d.intelligence)}<p class="small muted">Informe congelado; los cambios posteriores de cartera/perfil no lo modificarán.</p>`;
 }
 </script>
+<script src="/assets/news.js"></script>
 <script src="/assets/holdings.js"></script>
 </body>
 </html>

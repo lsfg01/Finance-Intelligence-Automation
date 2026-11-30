@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from hashlib import sha256
 import os
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from . import db
 from .intelligence.portfolio_test import AnalysisSelection
 from .models import Portfolio, Profile
@@ -36,11 +37,22 @@ def create_app(database_path: str | None = None) -> FastAPI:
 
     @app.get("/")
     def home():
-        return FileResponse(frontend_path())
+        path = frontend_path()
+        page = path.read_text(encoding="utf-8")
+        for name in ("news.js", "holdings.js"):
+            script = path.with_name(name)
+            if script.is_file():
+                version = sha256(script.read_bytes()).hexdigest()[:12]
+                page = page.replace(f'src="/assets/{name}"', f'src="/assets/{name}?v={version}"')
+        return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
 
     @app.get("/assets/holdings.js", include_in_schema=False)
     def holdings_script():
         return FileResponse(frontend_path().with_name("holdings.js"), media_type="text/javascript")
+
+    @app.get("/assets/news.js", include_in_schema=False)
+    def news_script():
+        return FileResponse(frontend_path().with_name("news.js"), media_type="text/javascript")
 
     @app.get("/api/health")
     def health():
