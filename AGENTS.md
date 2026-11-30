@@ -10,6 +10,8 @@ La consulta autenticada de Alpaca Paper y el consumidor definitivo de inteligenc
 
 El [plan y registro de fuentes](docs/arquitectura/PLAN_CODEX_DEMO_FUENTES_Y_EVIDENCIA.md#registro-de-ejecución) recoge los hitos verificados y el punto de reanudación. F4A sella la bandeja por `selection_id`, F5 verifica su uso desde el dashboard y F6 incorpora SEC EDGAR, verificado en vivo para Microsoft. El recorrido de análisis requiere F4B y coordinación con inteligencia.
 
+F7 verificó los umbrales del selector offline. El cierre integral depende de F4B y de comprobar la bandeja visible en el recorrido de análisis. [Acta de F7](docs/arquitectura/ACTA_F7_FUENTES.md)
+
 Para acotar el encargo, parte del pipeline documental previsto y de las decisiones abiertas sobre fuentes, secciones y derechos de uso. Conserva procedencia y fechas de publicación, recuperación y hecho cuando se conozca. El contrato de inteligencia contiene las reglas actuales de evidencia, cita y corte temporal. [Pipeline objetivo](docs/arquitectura/PLAN_ARQUITECTURA.md#pipeline-objetivo-una-ejecución-de-análisis) · [Decisiones pendientes](docs/arquitectura/DECISIONES_PENDIENTES.md#preguntas-de-planificación-inicial) · [Contrato de inteligencia](docs/inteligencia/CONTRATO_DATOS_UNIFICADO.md).
 
 ## Qué leer en una sesión nueva

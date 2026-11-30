@@ -18,7 +18,7 @@ Rama `feat/fuentes-evidencia`. Estado inicial limpio. Base `631416b7a86b15d1f94a
 | F4B | Pendiente de coordinación | `AGENTS.md` y sección «Trabajo en componentes compartidos» del plan de arquitectura | Pendiente | **Analizar cartera** consumirá exclusivamente la selección sellada que se veía al pulsar y vinculará su ID al informe. | Acordar la integración con el responsable de inteligencia |
 | F5 | Bandeja verificada en navegador | Rama `feat/fuentes-evidencia` sobre `b1156e3`. `frontend/news.js` y `checks/browser/test_sources_dashboard.py` | Navegador: 4 aprobadas. Suite offline: 146 aprobadas. | A 390 px se verificó el acceso al selector, la importación del CSV y la reapertura de S1 después de S2. Se probaron la recuperación tras una petición de cartera bloqueada y la recarga tras un fallo de inicio de scripts. | Repetir el recorrido combinado de F5 tras F4B |
 | F6 | Verificado en vivo para Microsoft. Integración simulada verificada para Microsoft y NVIDIA | Rama `feat/fuentes-evidencia` sobre `22fd245`. `backend/app/news/edgar.py` y `tests/test_news_edgar.py` | Enfocadas: 11 aprobadas. Suite offline: 153 aprobadas. Navegador: 4 aprobadas. Consulta al endpoint de Microsoft: HTTP 200. | El 30 de noviembre de 2026 a las 01:43:44 UTC, EDGAR devolvió MICROSOFT CORP, CIK 0000789019, con el 8-K `0001193125-26-448357`. En simulación se comprobó la deduplicación, la enmienda y la recuperación por CIK. | F7 offline |
-| F7 | Pendiente | — | — | — | Evaluación y cierre |
+| F7 | Evaluación offline verificada. Cierre integral pendiente de F4B | Rama `feat/fuentes-evidencia` sobre `4a231e5`. [Acta y protocolo](ACTA_F7_FUENTES.md) | Evaluación: 4 aprobadas. Suite offline: 157 aprobadas. Chromium: 4 aprobadas. | Con 48 publicaciones, reglas + NLP obtuvo 10/10 de precisión top 5 y 10/11 de cobertura directa antes de K en la reserva. Ticker obtuvo 3/10 y 3/11. | Contrastar etiquetas con el gestor y completar la aceptación del análisis tras F4B |
 
 F0 usó Python 3.14.4 del entorno `.venv`, SQLite temporal y `INTELLIGENCE_PROVIDER=mock`. El directorio temporal predeterminado dio 8 errores de permisos al preparar las pruebas, con 5 aprobadas. Se repitieron con `--basetemp` único bajo `.local` y `-p no:cacheprovider` para la caché local restringida. Persiste un aviso de deprecación de Starlette. La prueba nueva bloquea conexiones externas y permite los sockets loopback internos de asyncio.
 
@@ -58,7 +58,7 @@ La misma frontera rige para una futura incorporación de IA. Un clasificador pod
 | F4B | Entrega de la selección visible a análisis y vínculo con el informe | Pendiente del acuerdo con el responsable del consumidor |
 | F5 | Bandeja operable tras F4A y recorrido de análisis tras F4B | Bandeja verificada. Recorrido de análisis pendiente de F4B |
 | F6 | Conector EDGAR comprobable de forma aislada | Verificado en vivo para Microsoft |
-| F7 | Evaluación reproducible y entrega a inteligencia | Pendiente |
+| F7 | Evaluación reproducible y entrega a inteligencia | Evaluación offline verificada. Cierre integral pendiente de F4B |
 
 ## 2. Qué se congela y cuándo
 

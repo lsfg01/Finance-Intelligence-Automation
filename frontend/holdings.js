@@ -248,7 +248,10 @@ cancelButton.addEventListener('click',()=>importDialog.close());
 importDialog.addEventListener('cancel',event=>{ if (confirming) event.preventDefault(); });
 importDialog.addEventListener('close',()=>{
  clearPreview();
- (importTrigger.hidden ? importButton : importTrigger).focus();
+ const focused = document.activeElement;
+ if (!focused || focused === document.body || importDialog.contains(focused)) {
+  (importTrigger.hidden ? importButton : importTrigger).focus();
+ }
 });
 accountInput.addEventListener('input',clearPreview);
 fileInput.addEventListener('change',clearPreview);

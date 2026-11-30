@@ -1,0 +1,66 @@
+{
+  "label_status": "Etiquetas provisionales sobre publicaciones ficticias de redacción propia. Pendiente contraste ciego por el gestor.",
+  "windows": [
+    {"id": "ajuste-1", "split": "ajuste", "start": "2026-12-01", "themes": true},
+    {"id": "ajuste-2", "split": "ajuste", "start": "2026-12-08", "themes": false},
+    {"id": "reserva-1", "split": "reserva", "start": "2026-12-15", "themes": true},
+    {"id": "reserva-2", "split": "reserva", "start": "2026-12-22", "themes": true, "disabled": ["investing"]},
+    {"id": "reserva-3", "split": "reserva", "start": "2026-12-29", "themes": false, "portfolio": "sin-nvda-directa"},
+    {"id": "reserva-4", "split": "reserva", "start": "2027-01-05", "themes": false}
+  ],
+  "publications": [
+    {"id":"A01","window":"ajuste-1","day":1,"source":"investing","language":"es","title":"Microsoft publica un calendario de mantenimiento para Azure","fact":"A01","links":[["direct","MICROSOFT","subject"]],"essential":true},
+    {"id":"A02","window":"ajuste-1","day":2,"source":"a16z","language":"en","title":"NVDA announces a developer sandbox for display drivers","fact":"A02","links":[["direct","NVIDIA","subject"]]},
+    {"id":"A03","window":"ajuste-1","day":3,"source":"investing","language":"es","title":"MSFT anuncia nuevas opciones de copias de seguridad","fact":"A03","links":[["direct","MICROSOFT","subject"]]},
+    {"id":"A04","window":"ajuste-1","day":4,"source":"citadel","language":"en","title":"SPY reports its ETF rebalancing calendar","fact":"A04","links":[["direct","E04","subject"]]},
+    {"id":"A05","window":"ajuste-1","day":5,"source":"sequoia","language":"es","title":"Consumo de agua y refrigeración en centros de datos","fact":"A05","links":[["theme","centros-de-datos","topic"]]},
+    {"id":"A06","window":"ajuste-1","day":6,"source":"a16z","language":"en","title":"Grid upgrades published in partnership with NVIDIA","fact":"A06","links":[["direct","NVIDIA","participant"]]},
+    {"id":"A07","window":"ajuste-1","day":6,"source":"citadel","language":"en","title":"Research diary: a spy and a borrowed notebook","fact":"A07","links":[]},
+    {"id":"A08","window":"ajuste-1","day":3,"source":"investing","language":"es","title":"Tres ejemplos de símbolos para maquetar una tabla: NVDA, MSFT y SPY","fact":"A08","links":[]},
+
+    {"id":"A09","window":"ajuste-2","day":1,"source":"investing","language":"es","title":"NVIDIA Corporation presenta una utilidad de diagnóstico de red","fact":"A09","links":[["direct","NVIDIA","subject"]],"essential":true,"common":"diagnostico-red"},
+    {"id":"A10","window":"ajuste-2","day":2,"source":"a16z","language":"en","title":"NVIDIA announces a network diagnostic utility","fact":"A09","links":[["direct","NVIDIA","subject"]],"essential":true,"common":"diagnostico-red"},
+    {"id":"A11","window":"ajuste-2","day":2,"source":"investing","language":"es","title":"Microsoft y NVIDIA anuncian una prueba de interoperabilidad","fact":"A11","links":[["direct","MICROSOFT","subject"],["direct","NVIDIA","subject"]]},
+    {"id":"A12","window":"ajuste-2","day":3,"source":"citadel","language":"en","title":"MSFT publishes a maintenance schedule for enterprise tools","fact":"A12","links":[["direct","MICROSOFT","subject"]]},
+    {"id":"A13","window":"ajuste-2","day":4,"source":"investing","language":"es","title":"NVDA publica una referencia de compatibilidad para estaciones de trabajo","fact":"A13","links":[["direct","NVIDIA","subject"]]},
+    {"id":"A14","window":"ajuste-2","day":5,"source":"a16z","language":"en","title":"Microsoft Corporation launches an accessibility evaluation kit","fact":"A14","links":[["direct","MICROSOFT","subject"]]},
+    {"id":"A15","window":"ajuste-2","day":6,"source":"sequoia","language":"en","title":"A note on site selection for data centers","fact":"A15","links":[]},
+    {"id":"A16","window":"ajuste-2","day":6,"source":"citadel","language":"es","title":"Glosario de símbolos y marcas: MSFT, NVIDIA y otros","fact":"A16","links":[]},
+
+    {"id":"R01","window":"reserva-1","day":1,"source":"investing","language":"es","title":"Microsoft presenta una herramienta para exportar permisos de Azure","fact":"R01","links":[["direct","MICROSOFT","subject"]],"essential":true,"common":"exportar-permisos"},
+    {"id":"R02","window":"reserva-1","day":2,"source":"a16z","language":"en","title":"Microsoft announces a tool for exporting Azure permissions","fact":"R01","links":[["direct","MICROSOFT","subject"]],"essential":true,"common":"exportar-permisos"},
+    {"id":"R03","window":"reserva-1","day":3,"source":"investing","language":"es","title":"NVIDIA publica una actualización de sus controladores de inferencia","fact":"R03","links":[["direct","NVIDIA","subject"]]},
+    {"id":"R04","window":"reserva-1","day":3,"source":"citadel","language":"en","title":"SPY publishes its ETF trading calendar","fact":"R04","links":[["direct","E04","subject"]]},
+    {"id":"R05","window":"reserva-1","day":4,"source":"a16z","language":"en","title":"NVDA introduces a tool for verifying network latency","fact":"R05","links":[["direct","NVIDIA","subject"]]},
+    {"id":"R06","window":"reserva-1","day":5,"source":"sequoia","language":"es","title":"Capacidad de la red eléctrica en centros de datos rurales","fact":"R06","links":[["theme","centros-de-datos","topic"]]},
+    {"id":"R07","window":"reserva-1","day":6,"source":"investing","language":"es","title":"Se amplía la garantía para el hardware profesional de NVIDIA","fact":"R07","links":[["direct","NVIDIA","subject"]]},
+    {"id":"R08","window":"reserva-1","day":6,"source":"citadel","language":"en","title":"Tickers used in console screenshots: MSFT NVDA SPY","fact":"R08","links":[]},
+
+    {"id":"R09","window":"reserva-2","day":1,"source":"investing","language":"es","title":"MSFT publica un calendario de despliegue de firmware","fact":"R09","links":[["direct","MICROSOFT","subject"]]},
+    {"id":"R10","window":"reserva-2","day":1,"source":"a16z","language":"en","title":"Microsoft launches a developer preview for credential rotation","fact":"R10","links":[["direct","MICROSOFT","subject"]],"essential":true},
+    {"id":"R11","window":"reserva-2","day":2,"source":"citadel","language":"en","title":"SPDR S&P 500 ETF Trust reports its holiday schedule","fact":"R11","links":[["direct","E04","subject"]]},
+    {"id":"R12","window":"reserva-2","day":3,"source":"a16z","language":"en","title":"NVIDIA and Microsoft announce an interoperability test","fact":"R12","links":[["direct","NVIDIA","subject"],["direct","MICROSOFT","subject"]]},
+    {"id":"R13","window":"reserva-2","day":4,"source":"citadel","language":"es","title":"Calendario de ejercicios de seguridad junto con NVIDIA","fact":"R13","links":[["direct","NVIDIA","participant"]]},
+    {"id":"R14","window":"reserva-2","day":5,"source":"sequoia","language":"en","title":"Data center heat reuse in small industrial parks","fact":"R14","links":[["theme","centros-de-datos","topic"]]},
+    {"id":"R15","window":"reserva-2","day":6,"source":"a16z","language":"en","title":"MSFT announces a pilot for accessible meeting transcripts","fact":"R15","links":[["direct","MICROSOFT","subject"]]},
+    {"id":"R16","window":"reserva-2","day":6,"source":"citadel","language":"en","title":"MSFT and SPY appear in a guide to reading stock abbreviations","fact":"R16","links":[]},
+
+    {"id":"R17","window":"reserva-3","day":1,"source":"investing","language":"es","title":"NVIDIA anuncia un entorno de ensayo para memoria compartida","fact":"R17","links":[["composition","NVIDIA","subject"]],"essential":true},
+    {"id":"R18","window":"reserva-3","day":2,"source":"a16z","language":"en","title":"Microsoft announces a demonstration in partnership with NVDA","fact":"R18","links":[["direct","MICROSOFT","subject"],["composition","NVIDIA","participant"]]},
+    {"id":"R19","window":"reserva-3","day":3,"source":"sequoia","language":"es","title":"Cómo dimensionar la refrigeración de un centro de datos","fact":"R19","links":[]},
+    {"id":"R20","window":"reserva-3","day":4,"source":"investing","language":"es","title":"Seis símbolos para practicar con una hoja CSV: SPY, MSFT, NVDA y otros","fact":"R20","links":[]},
+    {"id":"R21","window":"reserva-3","day":5,"source":"citadel","language":"en","title":"A spy in a short story about antique maps","fact":"R21","links":[]},
+    {"id":"R22","window":"reserva-3","day":6,"source":"sequoia","language":"en","title":"Choosing meeting rooms for an engineering offsite","fact":"R22","links":[]},
+    {"id":"R23","window":"reserva-3","day":6,"source":"a16z","language":"en","title":"AMD announces a lecture series on compiler verification","fact":"R23","links":[]},
+    {"id":"R24","window":"reserva-3","day":6,"source":"citadel","language":"es","title":"El ejemplo de la exportación usa MSFT como texto de relleno","fact":"R24","links":[]},
+
+    {"id":"R25","window":"reserva-4","day":1,"source":"citadel","language":"en","title":"A spy watches birds from a park bench","fact":"R25","links":[]},
+    {"id":"R26","window":"reserva-4","day":2,"source":"investing","language":"es","title":"Plantilla de puntuación con ejemplos de entrada como MSFT y NVDA","fact":"R26","links":[]},
+    {"id":"R27","window":"reserva-4","day":3,"source":"sequoia","language":"en","title":"A primer on electrical maintenance in data centers","fact":"R27","links":[]},
+    {"id":"R28","window":"reserva-4","day":3,"source":"a16z","language":"en","title":"Mozilla announces a sprint on website accessibility","fact":"R28","links":[]},
+    {"id":"R29","window":"reserva-4","day":4,"source":"citadel","language":"es","title":"En el listado de ejemplos de codificación se incluye NVIDIA","fact":"R29","links":[]},
+    {"id":"R30","window":"reserva-4","day":5,"source":"investing","language":"en","title":"Symbol legend for a training worksheet: SPY means free text here","fact":"R30","links":[]},
+    {"id":"R31","window":"reserva-4","day":6,"source":"a16z","language":"es","title":"Guía para instalar sensores de lluvia en un jardín","fact":"R31","links":[]},
+    {"id":"R32","window":"reserva-4","day":6,"source":"sequoia","language":"es","title":"Dos usos de la palabra Microsoft en un manual de estilo","fact":"R32","links":[]}
+  ]
+}

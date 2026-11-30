@@ -90,7 +90,16 @@ def test_news_shows_how_to_select_and_value_a_portfolio(dashboard):
         page.keyboard.press("Escape")
         expect(import_csv).to_be_focused()
 
-        news.get_by_role("button", name="Elegir cartera").press("Enter")
+        choose = news.get_by_role("button", name="Elegir cartera")
+        import_csv.press("Enter")
+        expect(dialog).to_be_visible()
+        page.evaluate("""() => {
+            document.getElementById('import-dialog').close();
+            document.getElementById('news-choose-portfolio').focus();
+            return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        }""")
+        expect(choose).to_be_focused()
+        choose.press("Enter")
         picker = page.locator("#portfolio-select")
         expect(picker).to_be_focused()
         picker.select_option(label="Demo multiactivo I1")
