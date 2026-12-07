@@ -1,0 +1,1259 @@
+{
+  "contract_version": "1",
+  "run_id": "SIM-INTELIGENCIA-CICLO-CREDITO-001",
+  "as_of": "2026-07-20T12:00:00Z",
+  "data_classification": "SIMULATED",
+  "scope": {
+    "type": "company",
+    "company_id": "DEMO:PROMOTORA-VEGA"
+  },
+  "view": {
+    "contract_version": "1",
+    "portfolio": {
+      "snapshot_id": "SIM-CARTERA-CREDITO-V1",
+      "portfolio_id": "SIM-CARTERA-CREDITO",
+      "version": 1,
+      "base_currency": "EUR",
+      "accounts": [
+        {
+          "account_id": "SIM-CUENTA",
+          "name": "Cuenta ficticia"
+        }
+      ],
+      "positions": [
+        {
+          "position_id": "SIM-POS-VEGA",
+          "account_id": "SIM-CUENTA",
+          "instrument_id": "SIM-VEGA-EQUITY",
+          "listing_id": "SIM-VEGA-XMAD",
+          "quantity": "100",
+          "as_of": "2026-07-17",
+          "references": []
+        },
+        {
+          "position_id": "SIM-POS-FONDO",
+          "account_id": "SIM-CUENTA",
+          "instrument_id": "SIM-FONDO-01",
+          "listing_id": null,
+          "quantity": "10",
+          "as_of": "2026-07-17",
+          "references": []
+        }
+      ],
+      "as_of": "2026-07-17",
+      "is_simulated": true
+    },
+    "valuation": {
+      "snapshot_id": "SIM-VALORACION-CREDITO-01",
+      "portfolio_snapshot_id": "SIM-CARTERA-CREDITO-V1",
+      "portfolio_id": "SIM-CARTERA-CREDITO",
+      "portfolio_version": 1,
+      "portfolio_as_of": "2026-07-17",
+      "base_currency": "EUR",
+      "as_of": "2026-07-17",
+      "calculated_at": "2026-07-17T18:00:00Z",
+      "max_price_age_days": 0,
+      "listed_price_type": "EOD_CLOSE",
+      "positions": [
+        {
+          "position": {
+            "position_id": "SIM-POS-VEGA",
+            "account_id": "SIM-CUENTA",
+            "instrument_id": "SIM-VEGA-EQUITY",
+            "listing_id": "SIM-VEGA-XMAD",
+            "quantity": "100",
+            "as_of": "2026-07-17",
+            "references": []
+          },
+          "quote_currency": "EUR",
+          "quote_value": "1250.00",
+          "base_value": "1250.00",
+          "price_observation_id": "SIM-VEGA-PX-20260717",
+          "fx_observation_id": null,
+          "issue": null
+        },
+        {
+          "position": {
+            "position_id": "SIM-POS-FONDO",
+            "account_id": "SIM-CUENTA",
+            "instrument_id": "SIM-FONDO-01",
+            "listing_id": null,
+            "quantity": "10",
+            "as_of": "2026-07-17",
+            "references": []
+          },
+          "quote_currency": null,
+          "quote_value": null,
+          "base_value": null,
+          "price_observation_id": null,
+          "fx_observation_id": null,
+          "issue": "MISSING_PRICE"
+        }
+      ],
+      "price_observations": [
+        {
+          "observation_id": "SIM-VEGA-PX-20260717",
+          "provider": "SIM:Mercado",
+          "source": "SIM:Cierres-20260717",
+          "license": "fixture interno",
+          "retrieved_at": "2026-07-17T17:00:00Z",
+          "is_simulated": true,
+          "instrument_id": "SIM-VEGA-EQUITY",
+          "listing_id": "SIM-VEGA-XMAD",
+          "value": "12.50",
+          "currency": "EUR",
+          "price_type": "EOD_CLOSE",
+          "price_as_of": "2026-07-17"
+        }
+      ],
+      "fx_observations": [],
+      "valued_positions": 1,
+      "total_positions": 2,
+      "known_value": "1250.00",
+      "total_value": null,
+      "status": "PARTIAL",
+      "is_simulated": true
+    },
+    "instruments": [
+      {
+        "instrument_id": "SIM-VEGA-EQUITY",
+        "name": "Promotora Vega (ficticia)",
+        "asset_type": "EQUITY",
+        "issuer_id": "DEMO:PROMOTORA-VEGA",
+        "isin": null,
+        "share_class_currency": null,
+        "fund_base_currency": null
+      },
+      {
+        "instrument_id": "SIM-FONDO-01",
+        "name": "Fondo Infraestructura Demo",
+        "asset_type": "MUTUAL_FUND",
+        "issuer_id": null,
+        "isin": null,
+        "share_class_currency": "EUR",
+        "fund_base_currency": null
+      }
+    ],
+    "listings": [
+      {
+        "listing_id": "SIM-VEGA-XMAD",
+        "instrument_id": "SIM-VEGA-EQUITY",
+        "mic": "XMAD",
+        "ticker": "VEGA-DEMO",
+        "currency": "EUR"
+      }
+    ],
+    "compositions": []
+  },
+  "profile": {
+    "version": 1,
+    "data": {
+      "name": "Perfil ficticio",
+      "horizon": "5 años",
+      "risk_tolerance": "medium",
+      "constraints": [
+        "Sin margen"
+      ],
+      "notes": ""
+    }
+  },
+  "indicator_batches": [
+    {
+      "contract_version": "provisional-1",
+      "batch_id": "SIM-INDICADORES-VEGA-001",
+      "classification": "SIMULATED",
+      "cutoff": "2026-07-20T10:00:00Z",
+      "target_company_id": "DEMO:PROMOTORA-VEGA",
+      "peer_company_ids": [
+        "DEMO:PROMOTORA-ALBA",
+        "DEMO:PROMOTORA-BOSQUE",
+        "DEMO:PROMOTORA-CERRO"
+      ],
+      "observations": [
+        {
+          "company_id": "DEMO:PROMOTORA-VEGA",
+          "metric": "market_cap",
+          "value": "125000000",
+          "unit": "EUR",
+          "period": "spot",
+          "as_of": "2026-07-17",
+          "sector": "promoción residencial",
+          "source": "SIM:MYINV:fundamentales-y-previsiones:v1",
+          "available_at": "2026-07-17T17:15:00Z",
+          "retrieved_at": "2026-07-20T09:00:00Z",
+          "missing_reason": null
+        },
+        {
+          "company_id": "DEMO:PROMOTORA-VEGA",
+          "metric": "enterprise_value",
+          "value": "205000000",
+          "unit": "EUR",
+          "period": "spot",
+          "as_of": "2026-07-17",
+          "sector": "promoción residencial",
+          "source": "SIM:MYINV:fundamentales-y-previsiones:v1",
+          "available_at": "2026-07-17T17:15:00Z",
+          "retrieved_at": "2026-07-20T09:00:00Z",
+          "missing_reason": null
+        },
+        {
+          "company_id": "DEMO:PROMOTORA-VEGA",
+          "metric": "revenue_growth",
+          "value": "5.2",
+          "unit": "percent",
+          "period": "FY2025",
+          "as_of": "2025-12-31",
+          "sector": "promoción residencial",
+          "source": "SIM:MYINV:fundamentales-y-previsiones:v1",
+          "available_at": "2026-03-31T09:00:00Z",
+          "retrieved_at": "2026-07-20T09:00:00Z",
+          "missing_reason": null
+        },
+        {
+          "company_id": "DEMO:PROMOTORA-VEGA",
+          "metric": "gross_margin",
+          "value": "24.0",
+          "unit": "percent",
+          "period": "FY2025",
+          "as_of": "2025-12-31",
+          "sector": "promoción residencial",
+          "source": "SIM:MYINV:fundamentales-y-previsiones:v1",
+          "available_at": "2026-03-31T09:00:00Z",
+          "retrieved_at": "2026-07-20T09:00:00Z",
+          "missing_reason": null
+        },
+        {
+          "company_id": "DEMO:PROMOTORA-VEGA",
+          "metric": "ebitda_margin",
+          "value": "12.5",
+          "unit": "percent",
+          "period": "FY2025",
+          "as_of": "2025-12-31",
+          "sector": "promoción residencial",
+          "source": "SIM:MYINV:fundamentales-y-previsiones:v1",
+          "available_at": "2026-03-31T09:00:00Z",
+          "retrieved_at": "2026-07-20T09:00:00Z",
+          "missing_reason": null
+        },
+        {
+          "company_id": "DEMO:PROMOTORA-VEGA",
+          "metric": "ebit_margin",
+          "value": "10.0",
+          "unit": "percent",
+          "period": "FY2025",
+          "as_of": "2025-12-31",
+          "sector": "promoción residencial",
+          "source": "SIM:MYINV:fundamentales-y-previsiones:v1",
+          "available_at": "2026-03-31T09:00:00Z",
+          "retrieved_at": "2026-07-20T09:00:00Z",
+          "missing_reason": null
+        },
+        {
+          "company_id": "DEMO:PROMOTORA-VEGA",
+          "metric": "diluted_eps",
+          "value": "0.70",
+          "unit": "EUR/share",
+          "period": "FY2025",
+          "as_of": "2025-12-31",
+          "sector": "promoción residencial",
+          "source": "SIM:MYINV:fundamentales-y-previsiones:v1",
+          "available_at": "2026-03-31T09:00:00Z",
+          "retrieved_at": "2026-07-20T09:00:00Z",
+          "missing_reason": null
+        },
+        {
+          "company_id": "DEMO:PROMOTORA-VEGA",
+          "metric": "historical_pe",
+          "value": "17.86",
+          "unit": "multiple",
+          "period": "spot/FY2025",
+          "as_of": "2026-07-17",
+          "sector": "promoción residencial",
+          "source": "SIM:MYINV:fundamentales-y-previsiones:v1",
+          "available_at": "2026-07-17T17:15:00Z",
+          "retrieved_at": "2026-07-20T09:00:00Z",
+          "missing_reason": null
+        },
+        {
+          "company_id": "DEMO:PROMOTORA-VEGA",
+          "metric": "forward_pe",
+          "value": "15.625",
+          "unit": "multiple",
+          "period": "spot/FY2026E",
+          "as_of": "2026-07-17",
+          "sector": "promoción residencial",
+          "source": "SIM:MYINV:fundamentales-y-previsiones:v1",
+          "available_at": "2026-07-17T17:15:00Z",
+          "retrieved_at": "2026-07-20T09:00:00Z",
+          "missing_reason": null
+        },
+        {
+          "company_id": "DEMO:PROMOTORA-VEGA",
+          "metric": "ev_ebitda",
+          "value": "10.25",
+          "unit": "multiple",
+          "period": "spot/FY2025",
+          "as_of": "2026-07-17",
+          "sector": "promoción residencial",
+          "source": "SIM:MYINV:fundamentales-y-previsiones:v1",
+          "available_at": "2026-07-17T17:15:00Z",
+          "retrieved_at": "2026-07-20T09:00:00Z",
+          "missing_reason": null
+        },
+        {
+          "company_id": "DEMO:PROMOTORA-VEGA",
+          "metric": "price_sales",
+          "value": "0.78125",
+          "unit": "multiple",
+          "period": "spot/FY2025",
+          "as_of": "2026-07-17",
+          "sector": "promoción residencial",
+          "source": "SIM:MYINV:fundamentales-y-previsiones:v1",
+          "available_at": "2026-07-17T17:15:00Z",
+          "retrieved_at": "2026-07-20T09:00:00Z",
+          "missing_reason": null
+        },
+        {
+          "company_id": "DEMO:PROMOTORA-VEGA",
+          "metric": "net_margin",
+          "value": "4.375",
+          "unit": "percent",
+          "period": "FY2025",
+          "as_of": "2025-12-31",
+          "sector": "promoción residencial",
+          "source": "SIM:MYINV:fundamentales-y-previsiones:v1",
+          "available_at": "2026-03-31T09:00:00Z",
+          "retrieved_at": "2026-07-20T09:00:00Z",
+          "missing_reason": null
+        },
+        {
+          "company_id": "DEMO:PROMOTORA-VEGA",
+          "metric": "net_debt_ebitda",
+          "value": "4.0",
+          "unit": "multiple",
+          "period": "FY2025",
+          "as_of": "2025-12-31",
+          "sector": "promoción residencial",
+          "source": "SIM:MYINV:fundamentales-y-previsiones:v1",
+          "available_at": "2026-03-31T09:00:00Z",
+          "retrieved_at": "2026-07-20T09:00:00Z",
+          "missing_reason": null
+        },
+        {
+          "company_id": "DEMO:PROMOTORA-VEGA",
+          "metric": "interest_coverage",
+          "value": "2.0",
+          "unit": "multiple",
+          "period": "FY2025",
+          "as_of": "2025-12-31",
+          "sector": "promoción residencial",
+          "source": "SIM:MYINV:fundamentales-y-previsiones:v1",
+          "available_at": "2026-03-31T09:00:00Z",
+          "retrieved_at": "2026-07-20T09:00:00Z",
+          "missing_reason": null
+        },
+        {
+          "company_id": "DEMO:PROMOTORA-VEGA",
+          "metric": "debt_equity",
+          "value": "0.95",
+          "unit": "multiple",
+          "period": "FY2025",
+          "as_of": "2025-12-31",
+          "sector": "promoción residencial",
+          "source": "SIM:MYINV:fundamentales-y-previsiones:v1",
+          "available_at": "2026-03-31T09:00:00Z",
+          "retrieved_at": "2026-07-20T09:00:00Z",
+          "missing_reason": null
+        },
+        {
+          "company_id": "DEMO:PROMOTORA-VEGA",
+          "metric": "current_ratio",
+          "value": "1.42",
+          "unit": "multiple",
+          "period": "FY2025",
+          "as_of": "2025-12-31",
+          "sector": "promoción residencial",
+          "source": "SIM:MYINV:fundamentales-y-previsiones:v1",
+          "available_at": "2026-03-31T09:00:00Z",
+          "retrieved_at": "2026-07-20T09:00:00Z",
+          "missing_reason": null
+        },
+        {
+          "company_id": "DEMO:PROMOTORA-VEGA",
+          "metric": "quick_ratio",
+          "value": "0.74",
+          "unit": "multiple",
+          "period": "FY2025",
+          "as_of": "2025-12-31",
+          "sector": "promoción residencial",
+          "source": "SIM:MYINV:fundamentales-y-previsiones:v1",
+          "available_at": "2026-03-31T09:00:00Z",
+          "retrieved_at": "2026-07-20T09:00:00Z",
+          "missing_reason": null
+        },
+        {
+          "company_id": "DEMO:PROMOTORA-VEGA",
+          "metric": "price_book",
+          "value": "1.25",
+          "unit": "multiple",
+          "period": "spot/FY2025",
+          "as_of": "2026-07-17",
+          "sector": "promoción residencial",
+          "source": "SIM:MYINV:fundamentales-y-previsiones:v1",
+          "available_at": "2026-07-17T17:15:00Z",
+          "retrieved_at": "2026-07-20T09:00:00Z",
+          "missing_reason": null
+        },
+        {
+          "company_id": "DEMO:PROMOTORA-VEGA",
+          "metric": "peg_ratio",
+          "value": "1.56",
+          "unit": "multiple",
+          "period": "FY2026E",
+          "as_of": "2026-07-17",
+          "sector": "promoción residencial",
+          "source": "SIM:MYINV:fundamentales-y-previsiones:v1",
+          "available_at": "2026-07-17T17:15:00Z",
+          "retrieved_at": "2026-07-20T09:00:00Z",
+          "missing_reason": null
+        },
+        {
+          "company_id": "DEMO:PROMOTORA-VEGA",
+          "metric": "diluted_shares_growth",
+          "value": null,
+          "unit": "percent",
+          "period": "FY2025",
+          "as_of": "2025-12-31",
+          "sector": "promoción residencial",
+          "source": "SIM:MYINV:fundamentales-y-previsiones:v1",
+          "available_at": null,
+          "retrieved_at": "2026-07-20T09:00:00Z",
+          "missing_reason": "El emisor ficticio no publicó la serie histórica de acciones diluidas."
+        },
+        {
+          "company_id": "DEMO:PROMOTORA-ALBA",
+          "metric": "gross_margin",
+          "value": "20.0",
+          "unit": "percent",
+          "period": "FY2025",
+          "as_of": "2025-12-31",
+          "sector": "promoción residencial",
+          "source": "SIM:MYINV:fundamentales-y-previsiones:v1",
+          "available_at": "2026-03-31T09:00:00Z",
+          "retrieved_at": "2026-07-20T09:00:00Z",
+          "missing_reason": null
+        },
+        {
+          "company_id": "DEMO:PROMOTORA-BOSQUE",
+          "metric": "gross_margin",
+          "value": "24.0",
+          "unit": "percent",
+          "period": "FY2025",
+          "as_of": "2025-12-31",
+          "sector": "promoción residencial",
+          "source": "SIM:MYINV:fundamentales-y-previsiones:v1",
+          "available_at": "2026-03-31T09:00:00Z",
+          "retrieved_at": "2026-07-20T09:00:00Z",
+          "missing_reason": null
+        },
+        {
+          "company_id": "DEMO:PROMOTORA-CERRO",
+          "metric": "gross_margin",
+          "value": "30.0",
+          "unit": "percent",
+          "period": "FY2025",
+          "as_of": "2025-12-31",
+          "sector": "promoción residencial",
+          "source": "SIM:MYINV:fundamentales-y-previsiones:v1",
+          "available_at": "2026-03-31T09:00:00Z",
+          "retrieved_at": "2026-07-20T09:00:00Z",
+          "missing_reason": null
+        }
+      ]
+    }
+  ],
+  "news_evidence": {
+    "schema_version": "1",
+    "selection_id": "SIM-SELECCION-CREDITO-01",
+    "portfolio": {
+      "portfolio_id": "SIM-CARTERA-CREDITO",
+      "portfolio_version": 1,
+      "valuation_id": "SIM-VALORACION-CREDITO-01",
+      "valuation_as_of": "2026-07-17",
+      "valuation_calculated_at": "2026-07-17T18:00:00Z",
+      "positions": [
+        {
+          "position_id": "SIM-POS-VEGA",
+          "instrument_id": "SIM-VEGA-EQUITY",
+          "issuer_id": "DEMO:PROMOTORA-VEGA",
+          "asset_type": "EQUITY"
+        },
+        {
+          "position_id": "SIM-POS-FONDO",
+          "instrument_id": "SIM-FONDO-01",
+          "issuer_id": null,
+          "asset_type": "MUTUAL_FUND"
+        }
+      ],
+      "components": []
+    },
+    "configuration": {
+      "version": 1,
+      "channels": [
+        {
+          "source_id": "sim-empresa",
+          "section": "comunicados",
+          "enabled": true,
+          "priority": 0,
+          "content_types": [
+            "press_release"
+          ],
+          "manual_url": null
+        }
+      ],
+      "themes": [],
+      "languages": [
+        "es"
+      ],
+      "top_k": 1,
+      "initial_days": 7
+    },
+    "window": {
+      "start": "2026-07-13T00:00:00Z",
+      "end": "2026-07-20T08:00:00Z"
+    },
+    "top_k": 1,
+    "requested_at": "2026-07-20T08:15:00Z",
+    "sealed_at": "2026-07-20T08:20:00Z",
+    "rules_version": "1",
+    "aliases_version": "1",
+    "policy_version": "1",
+    "coverage": [
+      {
+        "source_id": "sim-empresa",
+        "section": "comunicados",
+        "partition": null,
+        "mode": "sample",
+        "status": "ok",
+        "interval": {
+          "start": "2026-07-13T00:00:00Z",
+          "end": "2026-07-20T08:00:00Z"
+        },
+        "received": 1,
+        "admitted": 1,
+        "late": 0,
+        "error": null,
+        "gaps": []
+      }
+    ],
+    "documents": [
+      {
+        "document_id": "SIM:VEGA:COMUNICADO-20260717",
+        "version_id": "SIM:VEGA:COMUNICADO-20260717:v1",
+        "source_id": "sim-empresa",
+        "section": "comunicados",
+        "publisher": "Promotora Vega (ficticia)",
+        "originator": null,
+        "canonical_url": null,
+        "local_ref": "input.example.json#/news_evidence/documents/0",
+        "content_type": "press_release",
+        "origin": "sample",
+        "language": "es",
+        "published_at": "2026-07-17T08:00:00Z",
+        "captured_at": "2026-07-17T08:30:00Z",
+        "event_on": "2026-07-17",
+        "fact_ref": null,
+        "field_hash": "172532811d3216868dac20af624aa7f8fc4d5d0b88484d71419e8e38bdd64097",
+        "fields": [
+          {
+            "name": "excerpt",
+            "value": "Promotora Vega declara que aplazará dos proyectos y destinará la caja a amortizar deuda durante el segundo semestre.",
+            "kind": "fixture_text",
+            "citable": true
+          }
+        ]
+      }
+    ],
+    "cards": [
+      {
+        "group_id": "SIM-GRUPO-COMUNICADO-VEGA",
+        "rank": 1,
+        "representative": "SIM:VEGA:COMUNICADO-20260717:v1",
+        "document_versions": [
+          "SIM:VEGA:COMUNICADO-20260717:v1"
+        ],
+        "relations": [
+          {
+            "document_version_id": "SIM:VEGA:COMUNICADO-20260717:v1",
+            "relation": "direct",
+            "position_id": "SIM-POS-VEGA",
+            "instrument_id": "SIM-VEGA-EQUITY",
+            "issuer_id": "DEMO:PROMOTORA-VEGA",
+            "theme": null,
+            "composition_id": null,
+            "role": "subject",
+            "reason_code": "direct_issuer",
+            "evidence": {
+              "kind": "fixture_text",
+              "field": "excerpt",
+              "excerpt": "Promotora Vega declara que aplazará dos proyectos y destinará la caja a amortizar deuda durante el segundo semestre.",
+              "start": 0,
+              "end": 116
+            }
+          }
+        ],
+        "order_key": {
+          "relation_class": 0,
+          "evidence_strength": 0,
+          "source_priority": 0,
+          "published_at": "2026-07-17T08:00:00Z",
+          "stable_id": "SIM:VEGA:COMUNICADO-20260717:v1"
+        },
+        "reason": "Comunicado de la empresa analizada.",
+        "grouping_rule": null
+      }
+    ]
+  },
+  "macro_context": {
+    "region": "ES",
+    "period_start": "2025-12-31",
+    "period_end": "2026-06-30",
+    "series": [
+      {
+        "series_id": "SIM:ES:policy_rate",
+        "metric": "policy_rate",
+        "population": "Política monetaria de la zona euro",
+        "company_id": null,
+        "definition": "Tipo oficial simulado al cierre del trimestre.",
+        "frequency": "quarterly",
+        "unit": "percent",
+        "currency": null,
+        "source": {
+          "provider": "Laboratorio de datos ficticios",
+          "series_code": "policy_rate",
+          "reference": "SIM:ES:policy_rate:v1",
+          "classification": "SIMULATED"
+        },
+        "observations": [
+          {
+            "observation_id": "SIM:ES:policy_rate:2025-12-31:v1",
+            "period_end": "2025-12-31",
+            "value": "2.75",
+            "available_at": "2026-01-19T10:00:00Z",
+            "retrieved_at": "2026-01-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:policy_rate:2026-03-31:v1",
+            "period_end": "2026-03-31",
+            "value": "2.25",
+            "available_at": "2026-04-17T10:00:00Z",
+            "retrieved_at": "2026-04-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:policy_rate:2026-06-30:v1",
+            "period_end": "2026-06-30",
+            "value": "3.00",
+            "available_at": "2026-07-16T10:00:00Z",
+            "retrieved_at": "2026-07-17T10:00:00Z",
+            "missing_reason": null
+          }
+        ]
+      },
+      {
+        "series_id": "SIM:ES:financing_rate",
+        "metric": "financing_rate",
+        "population": "Nuevas hipotecas en España",
+        "company_id": null,
+        "definition": "Tipo medio de nuevas hipotecas, en porcentaje anual.",
+        "frequency": "quarterly",
+        "unit": "percent",
+        "currency": null,
+        "source": {
+          "provider": "Laboratorio de datos ficticios",
+          "series_code": "financing_rate",
+          "reference": "SIM:ES:financing_rate:v1",
+          "classification": "SIMULATED"
+        },
+        "observations": [
+          {
+            "observation_id": "SIM:ES:financing_rate:2025-12-31:v1",
+            "period_end": "2025-12-31",
+            "value": "3.5",
+            "available_at": "2026-01-19T10:00:00Z",
+            "retrieved_at": "2026-01-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:financing_rate:2026-03-31:v1",
+            "period_end": "2026-03-31",
+            "value": "3.1",
+            "available_at": "2026-04-17T10:00:00Z",
+            "retrieved_at": "2026-04-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:financing_rate:2026-06-30:v1",
+            "period_end": "2026-06-30",
+            "value": "3.9",
+            "available_at": "2026-07-16T10:00:00Z",
+            "retrieved_at": "2026-07-17T10:00:00Z",
+            "missing_reason": null
+          }
+        ]
+      },
+      {
+        "series_id": "SIM:ES:credit_availability",
+        "metric": "credit_availability",
+        "population": "Solicitudes hipotecarias en España",
+        "company_id": null,
+        "definition": "Porcentaje trimestral de solicitudes hipotecarias aprobadas.",
+        "frequency": "quarterly",
+        "unit": "percent",
+        "currency": null,
+        "source": {
+          "provider": "Laboratorio de datos ficticios",
+          "series_code": "credit_availability",
+          "reference": "SIM:ES:credit_availability:v1",
+          "classification": "SIMULATED"
+        },
+        "observations": [
+          {
+            "observation_id": "SIM:ES:credit_availability:2025-12-31:v1",
+            "period_end": "2025-12-31",
+            "value": "61",
+            "available_at": "2026-01-19T10:00:00Z",
+            "retrieved_at": "2026-01-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:credit_availability:2026-03-31:v1",
+            "period_end": "2026-03-31",
+            "value": "68",
+            "available_at": "2026-04-17T10:00:00Z",
+            "retrieved_at": "2026-04-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:credit_availability:2026-06-30:v1",
+            "period_end": "2026-06-30",
+            "value": "54",
+            "available_at": "2026-07-16T10:00:00Z",
+            "retrieved_at": "2026-07-17T10:00:00Z",
+            "missing_reason": null
+          }
+        ]
+      },
+      {
+        "series_id": "SIM:ES:credit_volume",
+        "metric": "credit_volume",
+        "population": "Nuevas hipotecas en España",
+        "company_id": null,
+        "definition": "Importe trimestral de nuevas hipotecas en millones de euros.",
+        "frequency": "quarterly",
+        "unit": "currency",
+        "currency": "EUR",
+        "source": {
+          "provider": "Laboratorio de datos ficticios",
+          "series_code": "credit_volume",
+          "reference": "SIM:ES:credit_volume:v1",
+          "classification": "SIMULATED"
+        },
+        "observations": [
+          {
+            "observation_id": "SIM:ES:credit_volume:2025-12-31:v1",
+            "period_end": "2025-12-31",
+            "value": "18000",
+            "available_at": "2026-01-19T10:00:00Z",
+            "retrieved_at": "2026-01-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:credit_volume:2026-03-31:v1",
+            "period_end": "2026-03-31",
+            "value": "21000",
+            "available_at": "2026-04-17T10:00:00Z",
+            "retrieved_at": "2026-04-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:credit_volume:2026-06-30:v1",
+            "period_end": "2026-06-30",
+            "value": "15500",
+            "available_at": "2026-07-16T10:00:00Z",
+            "retrieved_at": "2026-07-17T10:00:00Z",
+            "missing_reason": null
+          }
+        ]
+      },
+      {
+        "series_id": "SIM:ES:asset_purchases",
+        "metric": "asset_purchases",
+        "population": "Compras de vivienda en España",
+        "company_id": null,
+        "definition": "Número trimestral de compraventas de viviendas registradas.",
+        "frequency": "quarterly",
+        "unit": "count",
+        "currency": null,
+        "source": {
+          "provider": "Laboratorio de datos ficticios",
+          "series_code": "asset_purchases",
+          "reference": "SIM:ES:asset_purchases:v1",
+          "classification": "SIMULATED"
+        },
+        "observations": [
+          {
+            "observation_id": "SIM:ES:asset_purchases:2025-12-31:v1",
+            "period_end": "2025-12-31",
+            "value": "145000",
+            "available_at": "2026-01-19T10:00:00Z",
+            "retrieved_at": "2026-01-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:asset_purchases:2026-03-31:v1",
+            "period_end": "2026-03-31",
+            "value": "159000",
+            "available_at": "2026-04-17T10:00:00Z",
+            "retrieved_at": "2026-04-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:asset_purchases:2026-06-30:v1",
+            "period_end": "2026-06-30",
+            "value": "132000",
+            "available_at": "2026-07-16T10:00:00Z",
+            "retrieved_at": "2026-07-17T10:00:00Z",
+            "missing_reason": null
+          }
+        ]
+      },
+      {
+        "series_id": "SIM:ES:asset_price",
+        "metric": "asset_price",
+        "population": "Vivienda en España",
+        "company_id": null,
+        "definition": "Índice del precio residencial, base 100 en el cuarto trimestre de 2025.",
+        "frequency": "quarterly",
+        "unit": "index",
+        "currency": null,
+        "source": {
+          "provider": "Laboratorio de datos ficticios",
+          "series_code": "asset_price",
+          "reference": "SIM:ES:asset_price:v1",
+          "classification": "SIMULATED"
+        },
+        "observations": [
+          {
+            "observation_id": "SIM:ES:asset_price:2025-12-31:v1",
+            "period_end": "2025-12-31",
+            "value": "100",
+            "available_at": "2026-01-19T10:00:00Z",
+            "retrieved_at": "2026-01-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:asset_price:2026-03-31:v1",
+            "period_end": "2026-03-31",
+            "value": "108",
+            "available_at": "2026-04-17T10:00:00Z",
+            "retrieved_at": "2026-04-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:asset_price:2026-06-30:v1",
+            "period_end": "2026-06-30",
+            "value": "101",
+            "available_at": "2026-07-16T10:00:00Z",
+            "retrieved_at": "2026-07-17T10:00:00Z",
+            "missing_reason": null
+          }
+        ]
+      },
+      {
+        "series_id": "SIM:ES:collateral_value",
+        "metric": "collateral_value",
+        "population": "Viviendas hipotecadas en España",
+        "company_id": null,
+        "definition": "Índice de tasaciones de garantías, base 100 en el cuarto trimestre de 2025.",
+        "frequency": "quarterly",
+        "unit": "index",
+        "currency": null,
+        "source": {
+          "provider": "Laboratorio de datos ficticios",
+          "series_code": "collateral_value",
+          "reference": "SIM:ES:collateral_value:v1",
+          "classification": "SIMULATED"
+        },
+        "observations": [
+          {
+            "observation_id": "SIM:ES:collateral_value:2025-12-31:v1",
+            "period_end": "2025-12-31",
+            "value": "100",
+            "available_at": "2026-01-19T10:00:00Z",
+            "retrieved_at": "2026-01-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:collateral_value:2026-03-31:v1",
+            "period_end": "2026-03-31",
+            "value": "106",
+            "available_at": "2026-04-17T10:00:00Z",
+            "retrieved_at": "2026-04-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:collateral_value:2026-06-30:v1",
+            "period_end": "2026-06-30",
+            "value": "99",
+            "available_at": "2026-07-16T10:00:00Z",
+            "retrieved_at": "2026-07-17T10:00:00Z",
+            "missing_reason": null
+          }
+        ]
+      },
+      {
+        "series_id": "SIM:ES:net_worth",
+        "metric": "net_worth",
+        "population": "Hogares en España",
+        "company_id": null,
+        "definition": "Patrimonio neto en miles de millones de euros al cierre del trimestre.",
+        "frequency": "quarterly",
+        "unit": "currency",
+        "currency": "EUR",
+        "source": {
+          "provider": "Laboratorio de datos ficticios",
+          "series_code": "net_worth",
+          "reference": "SIM:ES:net_worth:v1",
+          "classification": "SIMULATED"
+        },
+        "observations": [
+          {
+            "observation_id": "SIM:ES:net_worth:2025-12-31:v1",
+            "period_end": "2025-12-31",
+            "value": "8200",
+            "available_at": "2026-01-19T10:00:00Z",
+            "retrieved_at": "2026-01-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:net_worth:2026-03-31:v1",
+            "period_end": "2026-03-31",
+            "value": "8500",
+            "available_at": "2026-04-17T10:00:00Z",
+            "retrieved_at": "2026-04-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:net_worth:2026-06-30:v1",
+            "period_end": "2026-06-30",
+            "value": "8150",
+            "available_at": "2026-07-16T10:00:00Z",
+            "retrieved_at": "2026-07-17T10:00:00Z",
+            "missing_reason": null
+          }
+        ]
+      },
+      {
+        "series_id": "SIM:ES:debt_outstanding",
+        "metric": "debt_outstanding",
+        "population": "Promotoras en España",
+        "company_id": null,
+        "definition": "Saldo de deuda financiera en millones de euros al cierre del trimestre.",
+        "frequency": "quarterly",
+        "unit": "currency",
+        "currency": "EUR",
+        "source": {
+          "provider": "Laboratorio de datos ficticios",
+          "series_code": "debt_outstanding",
+          "reference": "SIM:ES:debt_outstanding:v1",
+          "classification": "SIMULATED"
+        },
+        "observations": [
+          {
+            "observation_id": "SIM:ES:debt_outstanding:2025-12-31:v1",
+            "period_end": "2025-12-31",
+            "value": "41000",
+            "available_at": "2026-01-19T10:00:00Z",
+            "retrieved_at": "2026-01-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:debt_outstanding:2026-03-31:v1",
+            "period_end": "2026-03-31",
+            "value": "43400",
+            "available_at": "2026-04-17T10:00:00Z",
+            "retrieved_at": "2026-04-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:debt_outstanding:2026-06-30:v1",
+            "period_end": "2026-06-30",
+            "value": "41200",
+            "available_at": "2026-07-16T10:00:00Z",
+            "retrieved_at": "2026-07-17T10:00:00Z",
+            "missing_reason": null
+          }
+        ]
+      },
+      {
+        "series_id": "SIM:ES:debt_repayments",
+        "metric": "debt_repayments",
+        "population": "Promotoras en España",
+        "company_id": null,
+        "definition": "Principal amortizado en el trimestre, en millones de euros.",
+        "frequency": "quarterly",
+        "unit": "currency",
+        "currency": "EUR",
+        "source": {
+          "provider": "Laboratorio de datos ficticios",
+          "series_code": "debt_repayments",
+          "reference": "SIM:ES:debt_repayments:v1",
+          "classification": "SIMULATED"
+        },
+        "observations": [
+          {
+            "observation_id": "SIM:ES:debt_repayments:2025-12-31:v1",
+            "period_end": "2025-12-31",
+            "value": "2200",
+            "available_at": "2026-01-19T10:00:00Z",
+            "retrieved_at": "2026-01-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:debt_repayments:2026-03-31:v1",
+            "period_end": "2026-03-31",
+            "value": "2250",
+            "available_at": "2026-04-17T10:00:00Z",
+            "retrieved_at": "2026-04-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:debt_repayments:2026-06-30:v1",
+            "period_end": "2026-06-30",
+            "value": "2960",
+            "available_at": "2026-07-16T10:00:00Z",
+            "retrieved_at": "2026-07-17T10:00:00Z",
+            "missing_reason": null
+          }
+        ]
+      },
+      {
+        "series_id": "SIM:ES:investment",
+        "metric": "investment",
+        "population": "Promotoras en España",
+        "company_id": null,
+        "definition": "Inversión trimestral en proyectos en millones de euros a precios constantes de 2025.",
+        "frequency": "quarterly",
+        "unit": "currency",
+        "currency": "EUR",
+        "source": {
+          "provider": "Laboratorio de datos ficticios",
+          "series_code": "investment",
+          "reference": "SIM:ES:investment:v1",
+          "classification": "SIMULATED"
+        },
+        "observations": [
+          {
+            "observation_id": "SIM:ES:investment:2025-12-31:v1",
+            "period_end": "2025-12-31",
+            "value": "5800",
+            "available_at": "2026-01-19T10:00:00Z",
+            "retrieved_at": "2026-01-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:investment:2026-03-31:v1",
+            "period_end": "2026-03-31",
+            "value": "6100",
+            "available_at": "2026-04-17T10:00:00Z",
+            "retrieved_at": "2026-04-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:investment:2026-06-30:v1",
+            "period_end": "2026-06-30",
+            "value": "5100",
+            "available_at": "2026-07-16T10:00:00Z",
+            "retrieved_at": "2026-07-17T10:00:00Z",
+            "missing_reason": null
+          }
+        ]
+      },
+      {
+        "series_id": "SIM:ES:consumption",
+        "metric": "consumption",
+        "population": "Hogares en España",
+        "company_id": null,
+        "definition": "Consumo real de los hogares, índice base 100 en el cuarto trimestre de 2025.",
+        "frequency": "quarterly",
+        "unit": "index",
+        "currency": null,
+        "source": {
+          "provider": "Laboratorio de datos ficticios",
+          "series_code": "consumption",
+          "reference": "SIM:ES:consumption:v1",
+          "classification": "SIMULATED"
+        },
+        "observations": [
+          {
+            "observation_id": "SIM:ES:consumption:2025-12-31:v1",
+            "period_end": "2025-12-31",
+            "value": "100",
+            "available_at": "2026-01-19T10:00:00Z",
+            "retrieved_at": "2026-01-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:consumption:2026-03-31:v1",
+            "period_end": "2026-03-31",
+            "value": "102",
+            "available_at": "2026-04-17T10:00:00Z",
+            "retrieved_at": "2026-04-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:consumption:2026-06-30:v1",
+            "period_end": "2026-06-30",
+            "value": "99",
+            "available_at": "2026-07-16T10:00:00Z",
+            "retrieved_at": "2026-07-17T10:00:00Z",
+            "missing_reason": null
+          }
+        ]
+      },
+      {
+        "series_id": "SIM:ES:valuation_multiple",
+        "metric": "valuation_multiple",
+        "population": "Promotora Vega (ficticia)",
+        "company_id": "DEMO:PROMOTORA-VEGA",
+        "definition": "PER a doce meses al cierre del trimestre, con consenso de cada fecha.",
+        "frequency": "quarterly",
+        "unit": "multiple",
+        "currency": null,
+        "source": {
+          "provider": "Laboratorio de datos ficticios",
+          "series_code": "valuation_multiple",
+          "reference": "SIM:ES:valuation_multiple:v1",
+          "classification": "SIMULATED"
+        },
+        "observations": [
+          {
+            "observation_id": "SIM:ES:valuation_multiple:2025-12-31:v1",
+            "period_end": "2025-12-31",
+            "value": "16.0",
+            "available_at": "2026-01-19T10:00:00Z",
+            "retrieved_at": "2026-01-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:valuation_multiple:2026-03-31:v1",
+            "period_end": "2026-03-31",
+            "value": "19.0",
+            "available_at": "2026-04-17T10:00:00Z",
+            "retrieved_at": "2026-04-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:valuation_multiple:2026-06-30:v1",
+            "period_end": "2026-06-30",
+            "value": "15.5",
+            "available_at": "2026-07-16T10:00:00Z",
+            "retrieved_at": "2026-07-17T10:00:00Z",
+            "missing_reason": null
+          }
+        ]
+      },
+      {
+        "series_id": "SIM:ES:expected_earnings",
+        "metric": "expected_earnings",
+        "population": "Promotora Vega (ficticia)",
+        "company_id": "DEMO:PROMOTORA-VEGA",
+        "definition": "Consenso de beneficio por acción a doce meses al cierre del trimestre.",
+        "frequency": "quarterly",
+        "unit": "currency_per_share",
+        "currency": "EUR",
+        "source": {
+          "provider": "Laboratorio de datos ficticios",
+          "series_code": "expected_earnings",
+          "reference": "SIM:ES:expected_earnings:v1",
+          "classification": "SIMULATED"
+        },
+        "observations": [
+          {
+            "observation_id": "SIM:ES:expected_earnings:2025-12-31:v1",
+            "period_end": "2025-12-31",
+            "value": "0.78",
+            "available_at": "2026-01-19T10:00:00Z",
+            "retrieved_at": "2026-01-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:expected_earnings:2026-03-31:v1",
+            "period_end": "2026-03-31",
+            "value": "0.82",
+            "available_at": "2026-04-17T10:00:00Z",
+            "retrieved_at": "2026-04-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:expected_earnings:2026-06-30:v1",
+            "period_end": "2026-06-30",
+            "value": "0.80",
+            "available_at": "2026-07-16T10:00:00Z",
+            "retrieved_at": "2026-07-17T10:00:00Z",
+            "missing_reason": null
+          }
+        ]
+      },
+      {
+        "series_id": "SIM:ES:risk_premium",
+        "metric": "risk_premium",
+        "population": "Promotoras cotizadas en España",
+        "company_id": null,
+        "definition": "Prima de riesgo implícita estimada para la renta variable del sector.",
+        "frequency": "quarterly",
+        "unit": "basis_points",
+        "currency": null,
+        "source": {
+          "provider": "Laboratorio de datos ficticios",
+          "series_code": "risk_premium",
+          "reference": "SIM:ES:risk_premium:v1",
+          "classification": "SIMULATED"
+        },
+        "observations": [
+          {
+            "observation_id": "SIM:ES:risk_premium:2025-12-31:v1",
+            "period_end": "2025-12-31",
+            "value": "480",
+            "available_at": "2026-01-19T10:00:00Z",
+            "retrieved_at": "2026-01-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:risk_premium:2026-03-31:v1",
+            "period_end": "2026-03-31",
+            "value": "440",
+            "available_at": "2026-04-17T10:00:00Z",
+            "retrieved_at": "2026-04-20T10:00:00Z",
+            "missing_reason": null
+          },
+          {
+            "observation_id": "SIM:ES:risk_premium:2026-06-30:v1",
+            "period_end": "2026-06-30",
+            "value": null,
+            "available_at": null,
+            "retrieved_at": "2026-07-17T10:00:00Z",
+            "missing_reason": "La fuente ficticia aún no había publicado la estimación."
+          }
+        ]
+      }
+    ]
+  },
+  "requested_macro_checks": [
+    "credit_expansion",
+    "deleveraging",
+    "rate_multiple_compression"
+  ]
+}

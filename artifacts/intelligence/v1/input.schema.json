@@ -1,0 +1,2674 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:finance-intelligence-automation:intelligence-input:v1",
+  "description": "Propuesta de entrada versionada a Inteligencia. Las reglas entre bloques se documentan en README.md.",
+  "$defs": {
+    "Account": {
+      "additionalProperties": false,
+      "properties": {
+        "account_id": {
+          "minLength": 1,
+          "title": "Account Id",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "account_id",
+        "name"
+      ],
+      "title": "Account",
+      "type": "object"
+    },
+    "AssetType": {
+      "enum": [
+        "EQUITY",
+        "ETF",
+        "MUTUAL_FUND",
+        "BOND",
+        "ETC_ETN",
+        "CRYPTO",
+        "CASH",
+        "OTHER"
+      ],
+      "title": "AssetType",
+      "type": "string"
+    },
+    "Channel": {
+      "additionalProperties": false,
+      "properties": {
+        "source_id": {
+          "minLength": 1,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "section": {
+          "minLength": 1,
+          "title": "Section",
+          "type": "string"
+        },
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "priority": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Priority",
+          "type": "integer"
+        },
+        "content_types": {
+          "default": [],
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Content Types",
+          "type": "array"
+        },
+        "manual_url": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "maxLength": 2083,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Manual Url"
+        }
+      },
+      "required": [
+        "source_id",
+        "section"
+      ],
+      "title": "Channel",
+      "type": "object"
+    },
+    "CompanyTarget": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "company",
+          "title": "Type",
+          "type": "string"
+        },
+        "company_id": {
+          "description": "Identificador resuelto del emisor de una acción de la cartera.",
+          "minLength": 1,
+          "title": "Company Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "company_id"
+      ],
+      "title": "CompanyTarget",
+      "type": "object"
+    },
+    "CompositionMembership": {
+      "additionalProperties": false,
+      "properties": {
+        "composition_id": {
+          "minLength": 1,
+          "title": "Composition Id",
+          "type": "string"
+        },
+        "instrument_id": {
+          "minLength": 1,
+          "title": "Instrument Id",
+          "type": "string"
+        },
+        "issuer_id": {
+          "minLength": 1,
+          "title": "Issuer Id",
+          "type": "string"
+        },
+        "as_of": {
+          "format": "date",
+          "title": "As Of",
+          "type": "string"
+        },
+        "retrieved_at": {
+          "format": "date-time",
+          "title": "Retrieved At",
+          "type": "string"
+        },
+        "source": {
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "weight": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[+-]?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weight"
+        }
+      },
+      "required": [
+        "composition_id",
+        "instrument_id",
+        "issuer_id",
+        "as_of",
+        "retrieved_at",
+        "source"
+      ],
+      "title": "CompositionMembership",
+      "type": "object"
+    },
+    "Coverage": {
+      "additionalProperties": false,
+      "properties": {
+        "source_id": {
+          "minLength": 1,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "section": {
+          "minLength": 1,
+          "title": "Section",
+          "type": "string"
+        },
+        "partition": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Partition"
+        },
+        "mode": {
+          "enum": [
+            "sample",
+            "live",
+            "link"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "empty",
+            "partial",
+            "failed",
+            "disabled",
+            "link"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "interval": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Window"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "received": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Received",
+          "type": "integer"
+        },
+        "admitted": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Admitted",
+          "type": "integer"
+        },
+        "late": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Late",
+          "type": "integer"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "gaps": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Gaps",
+          "type": "array"
+        }
+      },
+      "required": [
+        "source_id",
+        "section",
+        "mode",
+        "status"
+      ],
+      "title": "Coverage",
+      "type": "object"
+    },
+    "DocumentField": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "value": {
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "fixture_text",
+            "original_text",
+            "source_metadata"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "citable": {
+          "title": "Citable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "kind",
+        "citable"
+      ],
+      "title": "DocumentField",
+      "type": "object"
+    },
+    "DocumentVersion": {
+      "additionalProperties": false,
+      "properties": {
+        "document_id": {
+          "minLength": 1,
+          "title": "Document Id",
+          "type": "string"
+        },
+        "version_id": {
+          "minLength": 1,
+          "title": "Version Id",
+          "type": "string"
+        },
+        "source_id": {
+          "minLength": 1,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "section": {
+          "minLength": 1,
+          "title": "Section",
+          "type": "string"
+        },
+        "publisher": {
+          "minLength": 1,
+          "title": "Publisher",
+          "type": "string"
+        },
+        "originator": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Originator"
+        },
+        "canonical_url": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "maxLength": 2083,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Canonical Url"
+        },
+        "local_ref": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Local Ref"
+        },
+        "content_type": {
+          "minLength": 1,
+          "title": "Content Type",
+          "type": "string"
+        },
+        "origin": {
+          "enum": [
+            "sample",
+            "external"
+          ],
+          "title": "Origin",
+          "type": "string"
+        },
+        "language": {
+          "enum": [
+            "es",
+            "en"
+          ],
+          "title": "Language",
+          "type": "string"
+        },
+        "published_at": {
+          "format": "date-time",
+          "title": "Published At",
+          "type": "string"
+        },
+        "captured_at": {
+          "format": "date-time",
+          "title": "Captured At",
+          "type": "string"
+        },
+        "event_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Event On"
+        },
+        "fact_ref": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fact Ref"
+        },
+        "field_hash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Field Hash",
+          "type": "string"
+        },
+        "fields": {
+          "items": {
+            "$ref": "#/$defs/DocumentField"
+          },
+          "title": "Fields",
+          "type": "array"
+        }
+      },
+      "required": [
+        "document_id",
+        "version_id",
+        "source_id",
+        "section",
+        "publisher",
+        "content_type",
+        "origin",
+        "language",
+        "published_at",
+        "captured_at",
+        "field_hash",
+        "fields"
+      ],
+      "title": "DocumentVersion",
+      "type": "object"
+    },
+    "EvidenceBundleV1": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "selection_id": {
+          "minLength": 1,
+          "title": "Selection Id",
+          "type": "string"
+        },
+        "portfolio": {
+          "$ref": "#/$defs/PortfolioScope"
+        },
+        "configuration": {
+          "$ref": "#/$defs/SourceConfig"
+        },
+        "window": {
+          "$ref": "#/$defs/Window"
+        },
+        "top_k": {
+          "minimum": 1,
+          "title": "Top K",
+          "type": "integer"
+        },
+        "requested_at": {
+          "format": "date-time",
+          "title": "Requested At",
+          "type": "string"
+        },
+        "sealed_at": {
+          "format": "date-time",
+          "title": "Sealed At",
+          "type": "string"
+        },
+        "rules_version": {
+          "minLength": 1,
+          "title": "Rules Version",
+          "type": "string"
+        },
+        "aliases_version": {
+          "minLength": 1,
+          "title": "Aliases Version",
+          "type": "string"
+        },
+        "policy_version": {
+          "minLength": 1,
+          "title": "Policy Version",
+          "type": "string"
+        },
+        "coverage": {
+          "items": {
+            "$ref": "#/$defs/Coverage"
+          },
+          "title": "Coverage",
+          "type": "array"
+        },
+        "documents": {
+          "items": {
+            "$ref": "#/$defs/DocumentVersion"
+          },
+          "title": "Documents",
+          "type": "array"
+        },
+        "cards": {
+          "items": {
+            "$ref": "#/$defs/SelectionCard"
+          },
+          "title": "Cards",
+          "type": "array"
+        }
+      },
+      "required": [
+        "schema_version",
+        "selection_id",
+        "portfolio",
+        "configuration",
+        "window",
+        "top_k",
+        "requested_at",
+        "sealed_at",
+        "rules_version",
+        "aliases_version",
+        "policy_version",
+        "coverage",
+        "documents",
+        "cards"
+      ],
+      "title": "EvidenceBundleV1",
+      "type": "object"
+    },
+    "FXObservation": {
+      "additionalProperties": false,
+      "description": "The rate is quote_currency units per one base_currency unit.",
+      "properties": {
+        "observation_id": {
+          "minLength": 1,
+          "title": "Observation Id",
+          "type": "string"
+        },
+        "provider": {
+          "minLength": 1,
+          "title": "Provider",
+          "type": "string"
+        },
+        "source": {
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "license": {
+          "minLength": 1,
+          "title": "License",
+          "type": "string"
+        },
+        "retrieved_at": {
+          "format": "date-time",
+          "title": "Retrieved At",
+          "type": "string"
+        },
+        "is_simulated": {
+          "title": "Is Simulated",
+          "type": "boolean"
+        },
+        "base_currency": {
+          "pattern": "^[A-Z]{3}$",
+          "title": "Base Currency",
+          "type": "string"
+        },
+        "quote_currency": {
+          "pattern": "^[A-Z]{3}$",
+          "title": "Quote Currency",
+          "type": "string"
+        },
+        "rate": {
+          "title": "Rate",
+          "type": "string",
+          "pattern": "^[+-]?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$"
+        },
+        "as_of": {
+          "format": "date",
+          "title": "As Of",
+          "type": "string"
+        }
+      },
+      "required": [
+        "observation_id",
+        "provider",
+        "source",
+        "license",
+        "retrieved_at",
+        "is_simulated",
+        "base_currency",
+        "quote_currency",
+        "rate",
+        "as_of"
+      ],
+      "title": "FXObservation",
+      "type": "object"
+    },
+    "FundComposition": {
+      "additionalProperties": false,
+      "properties": {
+        "observation_id": {
+          "minLength": 1,
+          "title": "Observation Id",
+          "type": "string"
+        },
+        "provider": {
+          "minLength": 1,
+          "title": "Provider",
+          "type": "string"
+        },
+        "source": {
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "license": {
+          "minLength": 1,
+          "title": "License",
+          "type": "string"
+        },
+        "retrieved_at": {
+          "format": "date-time",
+          "title": "Retrieved At",
+          "type": "string"
+        },
+        "is_simulated": {
+          "title": "Is Simulated",
+          "type": "boolean"
+        },
+        "instrument_id": {
+          "minLength": 1,
+          "title": "Instrument Id",
+          "type": "string"
+        },
+        "as_of": {
+          "format": "date",
+          "title": "As Of",
+          "type": "string"
+        },
+        "known_weight": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[+-]?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Known Weight"
+        }
+      },
+      "required": [
+        "observation_id",
+        "provider",
+        "source",
+        "license",
+        "retrieved_at",
+        "is_simulated",
+        "instrument_id",
+        "as_of"
+      ],
+      "title": "FundComposition",
+      "type": "object"
+    },
+    "HoldingReference": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "minLength": 1,
+          "title": "Provider",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "original_symbol": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Original Symbol"
+        },
+        "ticker": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ticker"
+        },
+        "exchange": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exchange"
+        },
+        "mic": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Z0-9]{4}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mic"
+        },
+        "isin": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Isin"
+        },
+        "provider_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Provider Id"
+        },
+        "asset_class": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asset Class"
+        },
+        "currency": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Currency"
+        },
+        "normalization": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Normalization"
+        }
+      },
+      "required": [
+        "provider"
+      ],
+      "title": "HoldingReference",
+      "type": "object"
+    },
+    "IncomingIndicator": {
+      "additionalProperties": false,
+      "properties": {
+        "company_id": {
+          "minLength": 1,
+          "title": "Company Id",
+          "type": "string"
+        },
+        "metric": {
+          "$ref": "#/$defs/Metric"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[+-]?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        },
+        "period": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Period"
+        },
+        "as_of": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "As Of"
+        },
+        "sector": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sector"
+        },
+        "source": {
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "available_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Available At"
+        },
+        "retrieved_at": {
+          "format": "date-time",
+          "title": "Retrieved At",
+          "type": "string"
+        },
+        "missing_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Missing Reason"
+        }
+      },
+      "required": [
+        "company_id",
+        "metric",
+        "value",
+        "source",
+        "retrieved_at"
+      ],
+      "title": "IncomingIndicator",
+      "type": "object",
+      "if": {
+        "properties": {
+          "value": {
+            "type": "null"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "missing_reason"
+        ],
+        "properties": {
+          "missing_reason": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "missing_reason": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    "IndicatorBatch": {
+      "additionalProperties": false,
+      "properties": {
+        "contract_version": {
+          "const": "provisional-1",
+          "title": "Contract Version",
+          "type": "string"
+        },
+        "batch_id": {
+          "minLength": 1,
+          "title": "Batch Id",
+          "type": "string"
+        },
+        "classification": {
+          "enum": [
+            "SIMULATED",
+            "EXTERNAL_UNVERIFIED"
+          ],
+          "title": "Classification",
+          "type": "string"
+        },
+        "cutoff": {
+          "format": "date-time",
+          "title": "Cutoff",
+          "type": "string"
+        },
+        "target_company_id": {
+          "minLength": 1,
+          "title": "Target Company Id",
+          "type": "string"
+        },
+        "peer_company_ids": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 100,
+          "title": "Peer Company Ids",
+          "type": "array"
+        },
+        "observations": {
+          "items": {
+            "$ref": "#/$defs/IncomingIndicator"
+          },
+          "maxItems": 2020,
+          "title": "Observations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "contract_version",
+        "batch_id",
+        "classification",
+        "cutoff",
+        "target_company_id",
+        "peer_company_ids",
+        "observations"
+      ],
+      "title": "IndicatorBatch",
+      "type": "object"
+    },
+    "Instrument": {
+      "additionalProperties": false,
+      "properties": {
+        "instrument_id": {
+          "minLength": 1,
+          "title": "Instrument Id",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "asset_type": {
+          "$ref": "#/$defs/AssetType"
+        },
+        "issuer_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Issuer Id"
+        },
+        "isin": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Z]{2}[A-Z0-9]{9}[0-9]$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Isin"
+        },
+        "share_class_currency": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Z]{3}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Share Class Currency"
+        },
+        "fund_base_currency": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Z]{3}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fund Base Currency"
+        }
+      },
+      "required": [
+        "instrument_id",
+        "name",
+        "asset_type"
+      ],
+      "title": "Instrument",
+      "type": "object"
+    },
+    "Listing": {
+      "additionalProperties": false,
+      "properties": {
+        "listing_id": {
+          "minLength": 1,
+          "title": "Listing Id",
+          "type": "string"
+        },
+        "instrument_id": {
+          "minLength": 1,
+          "title": "Instrument Id",
+          "type": "string"
+        },
+        "mic": {
+          "pattern": "^[A-Z0-9]{4}$",
+          "title": "Mic",
+          "type": "string"
+        },
+        "ticker": {
+          "minLength": 1,
+          "title": "Ticker",
+          "type": "string"
+        },
+        "currency": {
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        }
+      },
+      "required": [
+        "listing_id",
+        "instrument_id",
+        "mic",
+        "ticker",
+        "currency"
+      ],
+      "title": "Listing",
+      "type": "object"
+    },
+    "Locator": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "fixture_text",
+            "original_text",
+            "source_metadata"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "field": {
+          "minLength": 1,
+          "title": "Field",
+          "type": "string"
+        },
+        "excerpt": {
+          "minLength": 1,
+          "title": "Excerpt",
+          "type": "string"
+        },
+        "start": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start"
+        },
+        "end": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End"
+        }
+      },
+      "required": [
+        "kind",
+        "field",
+        "excerpt"
+      ],
+      "title": "Locator",
+      "type": "object"
+    },
+    "MacroContext": {
+      "additionalProperties": false,
+      "properties": {
+        "region": {
+          "description": "Código declarado del ámbito geográfico, por ejemplo, ES para España.",
+          "minLength": 1,
+          "title": "Region",
+          "type": "string"
+        },
+        "period_start": {
+          "format": "date",
+          "title": "Period Start",
+          "type": "string"
+        },
+        "period_end": {
+          "format": "date",
+          "title": "Period End",
+          "type": "string"
+        },
+        "series": {
+          "items": {
+            "$ref": "#/$defs/MacroSeries"
+          },
+          "minItems": 1,
+          "title": "Series",
+          "type": "array"
+        }
+      },
+      "required": [
+        "region",
+        "period_start",
+        "period_end",
+        "series"
+      ],
+      "title": "MacroContext",
+      "type": "object"
+    },
+    "MacroObservation": {
+      "additionalProperties": false,
+      "else": {
+        "properties": {
+          "missing_reason": {
+            "type": "null"
+          },
+          "available_at": {
+            "type": "string"
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "value": {
+            "type": "null"
+          }
+        }
+      },
+      "properties": {
+        "observation_id": {
+          "minLength": 1,
+          "title": "Observation Id",
+          "type": "string"
+        },
+        "period_end": {
+          "format": "date",
+          "title": "Period End",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        },
+        "available_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Instante de publicación de esta versión del dato.",
+          "title": "Available At"
+        },
+        "retrieved_at": {
+          "description": "Instante de captura del dato o de comprobación de su ausencia.",
+          "format": "date-time",
+          "title": "Retrieved At",
+          "type": "string"
+        },
+        "missing_reason": {
+          "anyOf": [
+            {
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Missing Reason"
+        }
+      },
+      "required": [
+        "observation_id",
+        "period_end",
+        "value",
+        "available_at",
+        "retrieved_at",
+        "missing_reason"
+      ],
+      "then": {
+        "properties": {
+          "missing_reason": {
+            "type": "string"
+          }
+        }
+      },
+      "title": "MacroObservation",
+      "type": "object"
+    },
+    "MacroSeries": {
+      "additionalProperties": false,
+      "else": {
+        "properties": {
+          "currency": {
+            "type": "null"
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "unit": {
+            "enum": [
+              "currency",
+              "currency_per_share"
+            ]
+          }
+        }
+      },
+      "properties": {
+        "series_id": {
+          "minLength": 1,
+          "title": "Series Id",
+          "type": "string"
+        },
+        "metric": {
+          "enum": [
+            "policy_rate",
+            "financing_rate",
+            "credit_availability",
+            "credit_volume",
+            "asset_purchases",
+            "asset_price",
+            "collateral_value",
+            "net_worth",
+            "debt_outstanding",
+            "debt_repayments",
+            "investment",
+            "consumption",
+            "valuation_multiple",
+            "expected_earnings",
+            "risk_premium"
+          ],
+          "title": "Metric",
+          "type": "string"
+        },
+        "population": {
+          "description": "Universo de la serie en la región, por ejemplo, hogares con hipoteca o promotoras cotizadas.",
+          "minLength": 1,
+          "title": "Population",
+          "type": "string"
+        },
+        "company_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Emisor resuelto cuando la serie es de una empresa concreta.",
+          "title": "Company Id"
+        },
+        "definition": {
+          "description": "Qué mide, metodología y escala, por ejemplo, base del índice o variante del múltiplo.",
+          "minLength": 1,
+          "title": "Definition",
+          "type": "string"
+        },
+        "frequency": {
+          "enum": [
+            "daily",
+            "weekly",
+            "monthly",
+            "quarterly",
+            "annual"
+          ],
+          "title": "Frequency",
+          "type": "string"
+        },
+        "unit": {
+          "enum": [
+            "percent",
+            "basis_points",
+            "index",
+            "multiple",
+            "currency",
+            "currency_per_share",
+            "count"
+          ],
+          "title": "Unit",
+          "type": "string"
+        },
+        "currency": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Z]{3}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Currency"
+        },
+        "source": {
+          "$ref": "#/$defs/MacroSource"
+        },
+        "observations": {
+          "items": {
+            "$ref": "#/$defs/MacroObservation"
+          },
+          "minItems": 1,
+          "title": "Observations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "series_id",
+        "metric",
+        "population",
+        "company_id",
+        "definition",
+        "frequency",
+        "unit",
+        "currency",
+        "source",
+        "observations"
+      ],
+      "then": {
+        "properties": {
+          "currency": {
+            "type": "string"
+          }
+        }
+      },
+      "title": "MacroSeries",
+      "type": "object"
+    },
+    "MacroSource": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "minLength": 1,
+          "title": "Provider",
+          "type": "string"
+        },
+        "series_code": {
+          "minLength": 1,
+          "title": "Series Code",
+          "type": "string"
+        },
+        "reference": {
+          "description": "Identificador o URL que permite localizar la serie en origen.",
+          "minLength": 1,
+          "title": "Reference",
+          "type": "string"
+        },
+        "classification": {
+          "enum": [
+            "SIMULATED",
+            "EXTERNAL_UNVERIFIED"
+          ],
+          "title": "Classification",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "series_code",
+        "reference",
+        "classification"
+      ],
+      "title": "MacroSource",
+      "type": "object"
+    },
+    "MarketObservation": {
+      "additionalProperties": false,
+      "properties": {
+        "observation_id": {
+          "minLength": 1,
+          "title": "Observation Id",
+          "type": "string"
+        },
+        "provider": {
+          "minLength": 1,
+          "title": "Provider",
+          "type": "string"
+        },
+        "source": {
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "license": {
+          "minLength": 1,
+          "title": "License",
+          "type": "string"
+        },
+        "retrieved_at": {
+          "format": "date-time",
+          "title": "Retrieved At",
+          "type": "string"
+        },
+        "is_simulated": {
+          "title": "Is Simulated",
+          "type": "boolean"
+        },
+        "instrument_id": {
+          "minLength": 1,
+          "title": "Instrument Id",
+          "type": "string"
+        },
+        "listing_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Listing Id"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string",
+          "pattern": "^[+-]?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$"
+        },
+        "currency": {
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        },
+        "price_type": {
+          "$ref": "#/$defs/PriceType"
+        },
+        "price_as_of": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "format": "date-time",
+              "type": "string"
+            }
+          ],
+          "title": "Price As Of"
+        }
+      },
+      "required": [
+        "observation_id",
+        "provider",
+        "source",
+        "license",
+        "retrieved_at",
+        "is_simulated",
+        "instrument_id",
+        "value",
+        "currency",
+        "price_type",
+        "price_as_of"
+      ],
+      "title": "MarketObservation",
+      "type": "object"
+    },
+    "Metric": {
+      "enum": [
+        "market_cap",
+        "enterprise_value",
+        "revenue_growth",
+        "gross_margin",
+        "ebitda_margin",
+        "ebit_margin",
+        "diluted_eps",
+        "historical_pe",
+        "forward_pe",
+        "ev_ebitda",
+        "price_sales",
+        "net_margin",
+        "net_debt_ebitda",
+        "interest_coverage",
+        "debt_equity",
+        "current_ratio",
+        "quick_ratio",
+        "price_book",
+        "peg_ratio",
+        "diluted_shares_growth"
+      ],
+      "title": "Metric",
+      "type": "string"
+    },
+    "OrderKey": {
+      "additionalProperties": false,
+      "properties": {
+        "relation_class": {
+          "minimum": 0,
+          "title": "Relation Class",
+          "type": "integer"
+        },
+        "evidence_strength": {
+          "minimum": 0,
+          "title": "Evidence Strength",
+          "type": "integer"
+        },
+        "source_priority": {
+          "minimum": 0,
+          "title": "Source Priority",
+          "type": "integer"
+        },
+        "published_at": {
+          "format": "date-time",
+          "title": "Published At",
+          "type": "string"
+        },
+        "stable_id": {
+          "minLength": 1,
+          "title": "Stable Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "relation_class",
+        "evidence_strength",
+        "source_priority",
+        "published_at",
+        "stable_id"
+      ],
+      "title": "OrderKey",
+      "type": "object"
+    },
+    "PortfolioAnalysisView": {
+      "additionalProperties": false,
+      "description": "Entrada versionada para interpretar datos de cartera ya calculados.",
+      "properties": {
+        "contract_version": {
+          "const": "1",
+          "title": "Contract Version",
+          "type": "string"
+        },
+        "portfolio": {
+          "$ref": "#/$defs/PortfolioSnapshot"
+        },
+        "valuation": {
+          "$ref": "#/$defs/ValuationSnapshot"
+        },
+        "instruments": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Instrument"
+          },
+          "title": "Instruments",
+          "type": "array"
+        },
+        "listings": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Listing"
+          },
+          "title": "Listings",
+          "type": "array"
+        },
+        "compositions": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/FundComposition"
+          },
+          "title": "Compositions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "contract_version",
+        "portfolio",
+        "valuation"
+      ],
+      "title": "PortfolioAnalysisView",
+      "type": "object"
+    },
+    "PortfolioScope": {
+      "additionalProperties": false,
+      "properties": {
+        "portfolio_id": {
+          "minLength": 1,
+          "title": "Portfolio Id",
+          "type": "string"
+        },
+        "portfolio_version": {
+          "minimum": 1,
+          "title": "Portfolio Version",
+          "type": "integer"
+        },
+        "valuation_id": {
+          "minLength": 1,
+          "title": "Valuation Id",
+          "type": "string"
+        },
+        "valuation_as_of": {
+          "format": "date",
+          "title": "Valuation As Of",
+          "type": "string"
+        },
+        "valuation_calculated_at": {
+          "format": "date-time",
+          "title": "Valuation Calculated At",
+          "type": "string"
+        },
+        "positions": {
+          "items": {
+            "$ref": "#/$defs/PositionIdentity"
+          },
+          "title": "Positions",
+          "type": "array"
+        },
+        "components": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CompositionMembership"
+          },
+          "title": "Components",
+          "type": "array"
+        }
+      },
+      "required": [
+        "portfolio_id",
+        "portfolio_version",
+        "valuation_id",
+        "valuation_as_of",
+        "valuation_calculated_at",
+        "positions"
+      ],
+      "title": "PortfolioScope",
+      "type": "object"
+    },
+    "PortfolioSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "snapshot_id": {
+          "minLength": 1,
+          "title": "Snapshot Id",
+          "type": "string"
+        },
+        "portfolio_id": {
+          "minLength": 1,
+          "title": "Portfolio Id",
+          "type": "string"
+        },
+        "version": {
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        },
+        "base_currency": {
+          "pattern": "^[A-Z]{3}$",
+          "title": "Base Currency",
+          "type": "string"
+        },
+        "accounts": {
+          "items": {
+            "$ref": "#/$defs/Account"
+          },
+          "title": "Accounts",
+          "type": "array"
+        },
+        "positions": {
+          "items": {
+            "$ref": "#/$defs/Position"
+          },
+          "title": "Positions",
+          "type": "array"
+        },
+        "as_of": {
+          "format": "date",
+          "title": "As Of",
+          "type": "string"
+        },
+        "is_simulated": {
+          "title": "Is Simulated",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "snapshot_id",
+        "portfolio_id",
+        "version",
+        "base_currency",
+        "accounts",
+        "positions",
+        "as_of",
+        "is_simulated"
+      ],
+      "title": "PortfolioSnapshot",
+      "type": "object"
+    },
+    "PortfolioTarget": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "portfolio",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "PortfolioTarget",
+      "type": "object"
+    },
+    "Position": {
+      "additionalProperties": false,
+      "properties": {
+        "position_id": {
+          "minLength": 1,
+          "title": "Position Id",
+          "type": "string"
+        },
+        "account_id": {
+          "minLength": 1,
+          "title": "Account Id",
+          "type": "string"
+        },
+        "instrument_id": {
+          "minLength": 1,
+          "title": "Instrument Id",
+          "type": "string"
+        },
+        "listing_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Listing Id"
+        },
+        "quantity": {
+          "title": "Quantity",
+          "type": "string",
+          "pattern": "^[+-]?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$"
+        },
+        "as_of": {
+          "format": "date",
+          "title": "As Of",
+          "type": "string"
+        },
+        "references": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/HoldingReference"
+          },
+          "title": "References",
+          "type": "array"
+        }
+      },
+      "required": [
+        "position_id",
+        "account_id",
+        "instrument_id",
+        "quantity",
+        "as_of"
+      ],
+      "title": "Position",
+      "type": "object"
+    },
+    "PositionIdentity": {
+      "additionalProperties": false,
+      "properties": {
+        "position_id": {
+          "minLength": 1,
+          "title": "Position Id",
+          "type": "string"
+        },
+        "instrument_id": {
+          "minLength": 1,
+          "title": "Instrument Id",
+          "type": "string"
+        },
+        "issuer_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Issuer Id"
+        },
+        "asset_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AssetType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "position_id",
+        "instrument_id"
+      ],
+      "title": "PositionIdentity",
+      "type": "object"
+    },
+    "PositionIssue": {
+      "enum": [
+        "UNKNOWN_INSTRUMENT",
+        "MISSING_DECLARED_VALUE",
+        "UNSUPPORTED_ASSET",
+        "REFERENCE_PRICE_ONLY",
+        "AMBIGUOUS_LISTING",
+        "MISSING_LISTING",
+        "INVALID_LISTING",
+        "MISSING_PRICE",
+        "STALE_PRICE",
+        "PRICE_CURRENCY_MISMATCH",
+        "AMBIGUOUS_PRICE",
+        "MISSING_FX",
+        "AMBIGUOUS_FX"
+      ],
+      "title": "PositionIssue",
+      "type": "string"
+    },
+    "PositionValuation": {
+      "additionalProperties": false,
+      "properties": {
+        "position": {
+          "$ref": "#/$defs/Position"
+        },
+        "quote_currency": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Z]{3}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quote Currency"
+        },
+        "quote_value": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[+-]?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quote Value"
+        },
+        "base_value": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[+-]?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Base Value"
+        },
+        "price_observation_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Price Observation Id"
+        },
+        "fx_observation_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fx Observation Id"
+        },
+        "issue": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PositionIssue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "position"
+      ],
+      "title": "PositionValuation",
+      "type": "object"
+    },
+    "PriceType": {
+      "enum": [
+        "NAV",
+        "EOD_CLOSE",
+        "LAST",
+        "INDICATIVE",
+        "REFERENCE",
+        "IMPORTED"
+      ],
+      "title": "PriceType",
+      "type": "string"
+    },
+    "Profile": {
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "horizon": {
+          "minLength": 1,
+          "title": "Horizon",
+          "type": "string"
+        },
+        "risk_tolerance": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "title": "Risk Tolerance",
+          "type": "string"
+        },
+        "constraints": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Constraints",
+          "type": "array"
+        },
+        "notes": {
+          "default": "",
+          "title": "Notes",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "horizon",
+        "risk_tolerance"
+      ],
+      "title": "Profile",
+      "type": "object",
+      "additionalProperties": false
+    },
+    "ProfileSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        },
+        "data": {
+          "$ref": "#/$defs/Profile"
+        }
+      },
+      "required": [
+        "version",
+        "data"
+      ],
+      "title": "ProfileSnapshot",
+      "type": "object"
+    },
+    "Relation": {
+      "additionalProperties": false,
+      "properties": {
+        "document_version_id": {
+          "minLength": 1,
+          "title": "Document Version Id",
+          "type": "string"
+        },
+        "relation": {
+          "enum": [
+            "direct",
+            "composition",
+            "theme"
+          ],
+          "title": "Relation",
+          "type": "string"
+        },
+        "position_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Position Id"
+        },
+        "instrument_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Instrument Id"
+        },
+        "issuer_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Issuer Id"
+        },
+        "theme": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Theme"
+        },
+        "composition_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Composition Id"
+        },
+        "role": {
+          "enum": [
+            "subject",
+            "participant",
+            "topic"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "reason_code": {
+          "minLength": 1,
+          "title": "Reason Code",
+          "type": "string"
+        },
+        "evidence": {
+          "$ref": "#/$defs/Locator"
+        }
+      },
+      "required": [
+        "document_version_id",
+        "relation",
+        "role",
+        "reason_code",
+        "evidence"
+      ],
+      "title": "Relation",
+      "type": "object"
+    },
+    "SelectionCard": {
+      "additionalProperties": false,
+      "properties": {
+        "group_id": {
+          "minLength": 1,
+          "title": "Group Id",
+          "type": "string"
+        },
+        "rank": {
+          "minimum": 1,
+          "title": "Rank",
+          "type": "integer"
+        },
+        "representative": {
+          "minLength": 1,
+          "title": "Representative",
+          "type": "string"
+        },
+        "document_versions": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Document Versions",
+          "type": "array"
+        },
+        "relations": {
+          "items": {
+            "$ref": "#/$defs/Relation"
+          },
+          "title": "Relations",
+          "type": "array"
+        },
+        "order_key": {
+          "$ref": "#/$defs/OrderKey"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "grouping_rule": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Grouping Rule"
+        }
+      },
+      "required": [
+        "group_id",
+        "rank",
+        "representative",
+        "document_versions",
+        "relations",
+        "order_key",
+        "reason"
+      ],
+      "title": "SelectionCard",
+      "type": "object"
+    },
+    "SourceConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        },
+        "channels": {
+          "items": {
+            "$ref": "#/$defs/Channel"
+          },
+          "title": "Channels",
+          "type": "array"
+        },
+        "themes": {
+          "default": [],
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Themes",
+          "type": "array"
+        },
+        "languages": {
+          "default": [
+            "es",
+            "en"
+          ],
+          "items": {
+            "enum": [
+              "es",
+              "en"
+            ],
+            "type": "string"
+          },
+          "title": "Languages",
+          "type": "array"
+        },
+        "top_k": {
+          "default": 5,
+          "minimum": 1,
+          "title": "Top K",
+          "type": "integer"
+        },
+        "initial_days": {
+          "default": 7,
+          "minimum": 1,
+          "title": "Initial Days",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "version",
+        "channels"
+      ],
+      "title": "SourceConfig",
+      "type": "object"
+    },
+    "ValuationSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "snapshot_id": {
+          "minLength": 1,
+          "title": "Snapshot Id",
+          "type": "string"
+        },
+        "portfolio_snapshot_id": {
+          "minLength": 1,
+          "title": "Portfolio Snapshot Id",
+          "type": "string"
+        },
+        "portfolio_id": {
+          "minLength": 1,
+          "title": "Portfolio Id",
+          "type": "string"
+        },
+        "portfolio_version": {
+          "minimum": 1,
+          "title": "Portfolio Version",
+          "type": "integer"
+        },
+        "portfolio_as_of": {
+          "format": "date",
+          "title": "Portfolio As Of",
+          "type": "string"
+        },
+        "base_currency": {
+          "pattern": "^[A-Z]{3}$",
+          "title": "Base Currency",
+          "type": "string"
+        },
+        "as_of": {
+          "format": "date",
+          "title": "As Of",
+          "type": "string"
+        },
+        "calculated_at": {
+          "format": "date-time",
+          "title": "Calculated At",
+          "type": "string"
+        },
+        "max_price_age_days": {
+          "minimum": 0,
+          "title": "Max Price Age Days",
+          "type": "integer"
+        },
+        "listed_price_type": {
+          "$ref": "#/$defs/PriceType"
+        },
+        "positions": {
+          "items": {
+            "$ref": "#/$defs/PositionValuation"
+          },
+          "title": "Positions",
+          "type": "array"
+        },
+        "price_observations": {
+          "items": {
+            "$ref": "#/$defs/MarketObservation"
+          },
+          "title": "Price Observations",
+          "type": "array"
+        },
+        "fx_observations": {
+          "items": {
+            "$ref": "#/$defs/FXObservation"
+          },
+          "title": "Fx Observations",
+          "type": "array"
+        },
+        "valued_positions": {
+          "minimum": 0,
+          "title": "Valued Positions",
+          "type": "integer"
+        },
+        "total_positions": {
+          "minimum": 0,
+          "title": "Total Positions",
+          "type": "integer"
+        },
+        "known_value": {
+          "title": "Known Value",
+          "type": "string",
+          "pattern": "^[+-]?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$"
+        },
+        "total_value": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[+-]?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Total Value"
+        },
+        "status": {
+          "$ref": "#/$defs/ValuationStatus"
+        },
+        "is_simulated": {
+          "title": "Is Simulated",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "snapshot_id",
+        "portfolio_snapshot_id",
+        "portfolio_id",
+        "portfolio_version",
+        "portfolio_as_of",
+        "base_currency",
+        "as_of",
+        "calculated_at",
+        "max_price_age_days",
+        "listed_price_type",
+        "positions",
+        "price_observations",
+        "fx_observations",
+        "valued_positions",
+        "total_positions",
+        "known_value",
+        "total_value",
+        "status",
+        "is_simulated"
+      ],
+      "title": "ValuationSnapshot",
+      "type": "object",
+      "if": {
+        "properties": {
+          "status": {
+            "const": "COMPLETE"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "total_value": {
+            "type": "string"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "total_value": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    "ValuationStatus": {
+      "enum": [
+        "COMPLETE",
+        "PARTIAL",
+        "MISSING"
+      ],
+      "title": "ValuationStatus",
+      "type": "string"
+    },
+    "Window": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "format": "date-time",
+          "title": "Start",
+          "type": "string"
+        },
+        "end": {
+          "format": "date-time",
+          "title": "End",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "Window",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "contract_version": {
+      "const": "1",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "run_id": {
+      "minLength": 1,
+      "title": "Run Id",
+      "type": "string"
+    },
+    "as_of": {
+      "description": "Corte de información de la ejecución, con zona horaria.",
+      "format": "date-time",
+      "title": "As Of",
+      "type": "string"
+    },
+    "data_classification": {
+      "enum": [
+        "SIMULATED",
+        "MIXED_REVIEW_REQUIRED"
+      ],
+      "title": "Data Classification",
+      "type": "string"
+    },
+    "scope": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PortfolioTarget"
+        },
+        {
+          "$ref": "#/$defs/CompanyTarget"
+        }
+      ],
+      "title": "Scope"
+    },
+    "view": {
+      "$ref": "#/$defs/PortfolioAnalysisView"
+    },
+    "profile": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProfileSnapshot"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "indicator_batches": {
+      "items": {
+        "$ref": "#/$defs/IndicatorBatch"
+      },
+      "title": "Indicator Batches",
+      "type": "array"
+    },
+    "news_evidence": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EvidenceBundleV1"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "macro_context": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/MacroContext"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "requested_macro_checks": {
+      "items": {
+        "enum": [
+          "credit_expansion",
+          "deleveraging",
+          "rate_multiple_compression"
+        ],
+        "type": "string"
+      },
+      "title": "Requested Macro Checks",
+      "type": "array",
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "contract_version",
+    "run_id",
+    "as_of",
+    "data_classification",
+    "scope",
+    "view",
+    "profile",
+    "indicator_batches",
+    "news_evidence",
+    "macro_context",
+    "requested_macro_checks"
+  ],
+  "title": "IntelligenceInput",
+  "type": "object"
+}
