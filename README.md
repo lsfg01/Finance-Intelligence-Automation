@@ -44,6 +44,8 @@ pytest -q
 - **Actualizar noticias** usa las referencias guardadas en la versión visible de la cartera. Las fuentes editoriales de muestra pueden cubrir posiciones fuera de la demo. SEC EDGAR, opcional, usa el directorio oficial para resolver el CIK y muestra por separado las identidades ambiguas, las ventanas sin novedades y los fallos de consulta. [Configuración y verificación](docs/arquitectura/PLAN_CODEX_DEMO_FUENTES_Y_EVIDENCIA.md#f8-identidad-de-cartera)
 - Las tarjetas de 8-K muestran el titular del emisor cuando se puede verificar. También pueden mostrar un titular elaborado a partir del apartado 5.02, con su cita literal, enlace al documento y fecha del hecho si consta. Si el texto resulta insuficiente, la tarjeta muestra el formulario y sus metadatos. [Política documental de EDGAR](docs/arquitectura/PLAN_CODEX_DEMO_FUENTES_Y_EVIDENCIA.md#f9-titulares-con-evidencia-literal)
 
+- El informe de **Analizar cartera** incluye los 20 fundamentales de cada emisor con acciones en la cartera, calculados sin IA a partir de fuentes gratuitas. [Fundamentales de emisores](#fundamentales-de-emisores)
+
 ## Limitaciones deliberadas de este incremento
 
 Quedan fuera de esta entrega el chat, la autorización de usuarios, la exportación de informes, la búsqueda histórica/RAG, las alertas, las métricas de costes y el despliegue público. La cola SQLite es solo para un worker local en demostración. La API de I0 permite crear versiones de la cartera y del perfil. Los informes son para revisión humana.
@@ -113,6 +115,22 @@ La [suite de aceptación](tests/test_investing_acceptance.py) se ejecuta con `py
 Al abrir el dashboard por primera vez, **Cartera** comienza vacía si aún no hay una importación. La cartera ficticia original está disponible en el selector. La API devuelve `portfolio`, `valuation`, `valuation_mode` (`imported`, `simulated` o `live`) y los datos del CSV en `imported` cuando proceden. Cada refresco correcto guarda una valoración con identidad propia. **Ver valoración del CSV** permite volver a consultar o analizar la valoración original después de un refresco.
 
 El análisis multiactivo usa [`PortfolioAnalysisView v1`](docs/cartera/CONTRATO_CARTERA_ANALISIS_V1.md) en un contexto de prueba versionado. El consumidor es determinista y se ejecuta en el mismo worker. El contrato de inteligencia v1.1 sigue disponible para I0.
+
+### Fundamentales de emisores
+
+La consulta está desactivada por defecto. Para activarla, configura el entorno del worker:
+
+- `ENABLE_LIVE_FUNDAMENTALS=1` permite consultar OpenFIGI, GLEIF, filings.xbrl.org, Alpha Vantage y el BCE. Se envían ISIN y símbolos, nunca cantidades ni importes.
+- `ENABLE_LIVE_EDGAR=1` y `EDGAR_CONTACT` permiten leer las cuentas de la SEC, que exige un contacto.
+- `ALPHA_VANTAGE_API_KEY` aporta el consenso de BPA. La [clave gratuita](https://www.alphavantage.co/support/#api-key) admite 25 peticiones al día. Sin ella faltan `forward_pe` y `peg_ratio`.
+
+Con ese entorno también se puede consultar un ISIN sin cartera. `--json` muestra el lote, la traza y las capturas:
+
+```bash
+python -m app.fundamentals US5949181045
+```
+
+[Fórmulas, fuentes, verificación y límites](docs/fundamentales/PLAN_Y_DEFINICIONES.md).
 
 ### Datos de mercado
 

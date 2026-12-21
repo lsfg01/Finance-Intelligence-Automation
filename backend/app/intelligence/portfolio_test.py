@@ -3,6 +3,7 @@ from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, Field, model_validator
 
+from app.fundamentals.contracts import PortfolioFundamentals
 from app.models import Profile, SourceDocument
 from app.portfolio.analysis_view import PortfolioAnalysisView
 from app.portfolio.holdings import HoldingsSource, Money, ProfitLoss
@@ -72,6 +73,8 @@ class PortfolioTestResult(DomainModel):
     valuation_coverage: ValuationStatus
     indirect_exposure_status: Literal["unknown", "no_funds"]
     funds_without_holdings: tuple[str, ...]
+    # Los informes anteriores a este bloque se leen con None.
+    fundamentals: PortfolioFundamentals | None = None
 
 
 def analyze_portfolio_snapshot(context: PortfolioTestInput) -> PortfolioTestResult:

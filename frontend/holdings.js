@@ -309,6 +309,45 @@ confirmButton.addEventListener('click',async()=>{
  }
 });
 
+const METRIC_NAMES = {
+ market_cap:'Capitalización',enterprise_value:'Valor de empresa',revenue_growth:'Crecimiento de ingresos',
+ gross_margin:'Margen bruto',ebitda_margin:'Margen EBITDA',ebit_margin:'Margen EBIT',diluted_eps:'BPA diluido',
+ historical_pe:'PER histórico',forward_pe:'PER previsto',ev_ebitda:'EV/EBITDA',price_sales:'Precio/Ventas',
+ net_margin:'Margen neto',net_debt_ebitda:'Deuda neta/EBITDA',interest_coverage:'Cobertura de intereses',
+ debt_equity:'Deuda/Patrimonio',current_ratio:'Ratio de liquidez',quick_ratio:'Prueba ácida',
+ price_book:'Precio/Valor contable',peg_ratio:'PEG',diluted_shares_growth:'Crecimiento de acciones diluidas'
+};
+
+function indicatorValue(row) {
+ const number = Number(row.value);
+ if (row.unit === 'percent') return `${number.toLocaleString('es-ES',{maximumFractionDigits:2})} %`;
+ if (row.unit === 'multiple') return `${number.toLocaleString('es-ES',{maximumFractionDigits:2})}×`;
+ if (row.unit.endsWith('/share')) return `${number.toLocaleString('es-ES',{maximumFractionDigits:4})} ${row.unit.slice(0,3)}/acción`;
+ return `${(number / 1e6).toLocaleString('es-ES',{maximumFractionDigits:0})} M ${row.unit}`;
+}
+
+function renderFundamentals(data) {
+ if (!data) return '';
+ if (data.status === 'disabled') return '<h4>Fundamentales</h4><p class="muted">La consulta de fuentes gratuitas está desactivada en el worker.</p>';
+ if (data.status === 'failed') return '<h4>Fundamentales</h4><p class="muted">No se pudieron calcular en esta ejecución.</p>';
+ const issuers = data.issuers.map(({identity,batch,traces})=>{
+  const notes = Object.fromEntries(traces.map(row=>[row.metric,row]));
+  const known = batch.observations.filter(row=>row.value !== null).length;
+  return `<details><summary><strong>${esc(identity.name)}</strong> · ${known} de ${batch.observations.length} indicadores</summary>
+   <div class="table-scroll" tabindex="0" role="region" aria-label="Fundamentales de ${esc(identity.name)}"><table>
+   <thead><tr><th>Indicador</th><th>Valor</th><th>Periodo</th><th>Fuente</th></tr></thead><tbody>${batch.observations.map(row=>`<tr>
+    <td>${esc(METRIC_NAMES[row.metric] ?? row.metric)}<br><span class="small muted">${esc(notes[row.metric]?.formula ?? '')}</span></td>
+    <td>${row.value === null ? `<span class="muted">Sin dato · ${esc(row.missing_reason)}</span>` : esc(indicatorValue(row))}
+     ${(notes[row.metric]?.notes ?? []).map(note=>`<br><span class="small muted">${esc(note)}</span>`).join('')}</td>
+    <td>${esc(row.period ?? '—')}${row.as_of ? `<br><span class="small muted">${esc(row.as_of)}</span>` : ''}</td>
+    <td class="small">${esc(row.source)}</td></tr>`).join('')}</tbody></table></div>
+   <p class="small muted">Corte ${esc(batch.cutoff)} · ${esc(batch.target_company_id)}${identity.isin ? ` · ISIN ${esc(identity.isin)}` : ''} · Datos externos sin verificar</p></details>`;
+ }).join('');
+ const pending = data.skipped.filter(row=>row.kind === 'unresolved');
+ return `<h4>Fundamentales</h4>${issuers || '<p class="muted">Sin emisores de acciones identificados en la cartera.</p>'}
+  ${pending.length ? `<p class="small muted">Sin identificar · ${pending.map(row=>`${esc(row.label)}: ${esc(row.reason)}`).join(' · ')}</p>` : ''}`;
+}
+
 function renderPortfolioReport(report) {
  const data = report.result;
  const context = report.input_snapshot.portfolio_analysis;
@@ -327,6 +366,7 @@ function renderPortfolioReport(report) {
   <p>Cobertura · ${context.view.valuation.positions.filter(row=>row.quote_value !== null).length} de ${context.view.valuation.total_positions} posiciones con valor en su moneda.
    ${context.view.valuation.valued_positions} con valor en ${esc(context.view.valuation.base_currency)}.</p>
   ${funds.length ? `<p>Exposición indirecta desconocida · composición sin detalle de ${esc(funds.join(', '))}.</p>` : ''}
+  ${renderFundamentals(data.fundamentals)}
   <p class="small muted">El informe queda asociado a la cartera, valoración y perfil seleccionados al encolar.</p>`;
 }
 

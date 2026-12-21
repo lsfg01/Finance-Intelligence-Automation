@@ -22,6 +22,12 @@ F9 incorpora el titular del emisor o un titular elaborado con evidencia literal 
 
 Para acotar el encargo, parte del pipeline documental previsto y de las decisiones abiertas sobre fuentes, secciones y derechos de uso. Conserva procedencia y fechas de publicación, recuperación y hecho cuando se conozca. El contrato de inteligencia contiene las reglas actuales de evidencia, cita y corte temporal. [Pipeline objetivo](docs/arquitectura/PLAN_ARQUITECTURA.md#pipeline-objetivo-una-ejecución-de-análisis) · [Decisiones pendientes](docs/arquitectura/DECISIONES_PENDIENTES.md#preguntas-de-planificación-inicial) · [Contrato de inteligencia](docs/inteligencia/CONTRATO_DATOS_UNIFICADO.md).
 
+## Fundamentales de emisores
+
+El worker calcula los 20 indicadores del contrato v1 para los emisores de acciones de la cartera y los guarda en `result.fundamentals`. Usa fuentes gratuitas y no interviene IA. La captura forma parte del análisis solicitado, tiene su propio corte y conserva la respuesta original por huella. Un indicador sin dato gratuito fiable queda sin valor y con su motivo, según el criterio de cierre aceptado. IBM se verificó en vivo con 20 de 20 indicadores y el directorio oficial de la SEC.
+
+Quedan pendientes la revisión conjunta de las fórmulas, la entrega de los lotes en `indicator_batches`, la prueba con una clave propia de Alpha Vantage y los comparables. La cobertura europea es parcial. [Definiciones, verificación y límites](docs/fundamentales/PLAN_Y_DEFINICIONES.md) · [Decisión de fuentes](docs/adr/0002-fundamentals-free-sources.md)
+
 ## Qué leer en una sesión nueva
 
 Empieza aquí. Elige solo la fila de tu tarea y, después, el código y las pruebas afectados. Abre el [histórico](docs/historico/), los estudios de proveedores y los [ejemplos JSON](docs/ejemplos/) solo para resolver una duda concreta.
@@ -31,6 +37,7 @@ Empieza aquí. Elige solo la fila de tu tarea y, después, el código y las prue
 | Arrancar, probar o configurar la aplicación | [README](README.md). |
 | Cartera, valoración, importación o sincronización | [Dominio de cartera](README.md#posiciones-y-datos-simulados). Para la salida del módulo, [contrato de cartera](docs/cartera/CONTRATO_CARTERA_ANALISIS_V1.md). |
 | Precios de mercado y FX | [Decisión de proveedor](docs/adr/0001-market-data-provider.md). Para la tasa en USD por EUR, [adaptador del BCE](docs/cartera/ADAPTADOR_FX_BCE.md). |
+| Fundamentales de emisores | [Plan y definiciones](docs/fundamentales/PLAN_Y_DEFINICIONES.md) y [contrato de entrada v1](artifacts/intelligence/v1/README.md). |
 | Fuentes y documentos | [Contexto del siguiente incremento](#siguiente-incremento-módulo-de-fuentes). |
 | Inteligencia | [Contrato v1.1](docs/inteligencia/CONTRATO_DATOS_UNIFICADO.md). Para ejecutar un modelo, [guía de uso](docs/inteligencia/USO_INTELIGENCIA.md). |
 | Adaptador cartera–inteligencia | [Salida de cartera](docs/cartera/CONTRATO_CARTERA_ANALISIS_V1.md) y [entrada de inteligencia](docs/inteligencia/CONTRATO_DATOS_UNIFICADO.md). |

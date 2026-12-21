@@ -7,6 +7,10 @@ import sqlite3
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
+from .fundamentals.contracts import PortfolioFundamentals
+from .fundamentals.formulas import DEFINITIONS_VERSION
+from .fundamentals.pipeline import portfolio_fundamentals
+from .fundamentals.sources import FreeSources, live_sources
 from .fixtures import DEMO_PORTFOLIO, DEMO_PROFILE, DEMO_DOCUMENT
 from .models import Portfolio, Profile, SourceDocument
 from .orchestration import build_analysis
@@ -197,7 +201,23 @@ def get_report(path: str, report_id: str) -> dict | None:
             }, "result": result}
 
 
-def process_one(path: str, pipeline=None) -> str | None:
+def _fundamentals(path: str, context: PortfolioTestInput, sources: FreeSources | None) -> PortfolioFundamentals:
+    """Ingesta y cálculo previos a inteligencia. Un fallo aquí conserva el resto del informe."""
+    try:
+        view = context.view
+        portfolio = ValuationSnapshotStore(Path(path)).with_holding_references(view.portfolio)
+        references = {position.position_id: position for position in portfolio.positions}
+        valuation = view.valuation.model_copy(update={"positions": tuple(
+            row.model_copy(update={"position": references[row.position.position_id]})
+            for row in view.valuation.positions
+        )})
+        view = view.model_copy(update={"portfolio": portfolio, "valuation": valuation})
+        return portfolio_fundamentals(view, sources or live_sources(path))
+    except Exception:
+        return PortfolioFundamentals(definitions_version=DEFINITIONS_VERSION, status="failed")
+
+
+def process_one(path: str, pipeline=None, fundamentals: FreeSources | None = None) -> str | None:
     """Reclama un trabajo bajo bloqueo y guarda un informe inmutable. Un worker de demo."""
     with connect(path) as conn:
         conn.execute("BEGIN IMMEDIATE")
@@ -220,7 +240,9 @@ def process_one(path: str, pipeline=None) -> str | None:
         docs_json = row["documents_json"]
         if frozen:
             context = PortfolioTestInput.model_validate_json(portfolio_json)
-            report = analyze_portfolio_snapshot(context).model_dump(mode="json")
+            result = analyze_portfolio_snapshot(context)
+            report = result.model_copy(
+                update={"fundamentals": _fundamentals(path, context, fundamentals)}).model_dump(mode="json")
         else:
             report = build_analysis(
                 run_id=run_id, portfolio_version=row["portfolio_version"], profile_version=row["profile_version"],
