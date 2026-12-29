@@ -292,6 +292,20 @@ def test_an_outage_is_not_reported_as_missing_accounts(tmp_path):
     assert {item.status for item in result.traces} == {"source_unavailable"}
 
 
+def test_no_accounts_at_the_sec_is_not_an_outage(tmp_path):
+    from app.news.edgar import EdgarError
+
+    class Edgar(FakeEdgar):
+        def fetch_company_facts(self, cik):
+            raise EdgarError("SEC EDGAR: HTTP 404")
+
+    lei = "5QK37QC7NWOJ8D7WVQ45"
+    web = FakeWeb()
+    web.lei = {"data": [{"id": lei, "attributes": {"entity": {"legalName": {"name": "EMISOR SA"}}}}]}
+    result, _ = calculated(tmp_path, web=web, edgar=Edgar(company()))
+    assert {item.status for item in result.traces} == {"not_found"}
+
+
 def test_foreign_symbol_outside_the_table_reaches_its_us_listing(tmp_path):
     share = ShareReference(label="V", ticker="NOESTA", exchange="Xetra")
     web = FakeWeb()

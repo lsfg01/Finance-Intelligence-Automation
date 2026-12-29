@@ -186,7 +186,12 @@ def _accounts(issuer: Issuer, sources: FreeSources, cutoff: datetime) -> Found:
         try:
             found = _sec(cik, sources, cutoff)
         except (EdgarError, SourceError) as error:
-            failure = error
+            if str(error).endswith("HTTP 404"):  # La SEC responde así cuando el registro no tiene cuentas XBRL.
+                url = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
+                result = result or (None, "SEC EDGAR no publica cuentas XBRL de este emisor", (SourceRecord(
+                    source_id=f"sec:CIK{cik}", label=f"SEC EDGAR XBRL CIK{cik}", url=url, retrieved_at=cutoff),), None)
+            else:
+                failure = error
             continue
         if found[0]:
             return found

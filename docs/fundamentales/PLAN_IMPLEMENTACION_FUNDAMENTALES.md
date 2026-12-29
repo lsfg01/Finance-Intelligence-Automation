@@ -1,7 +1,7 @@
 # Fundamentales de emisores · Plan de implementación
 
 **Fecha:** 29 de diciembre de 2026\
-**Estado:** código de F0–F5 aplicado el 29 de diciembre de 2026 y F6 parcial, sin subir. No se cumplen la salida de F4 (251 empresas resueltas, meta de 325) ni el contraste manual de F5. Lo pendiente está en [Plan y definiciones](PLAN_Y_DEFINICIONES.md)\
+**Estado:** código de F0–F5 aplicado y revisado el 30 de diciembre de 2026, y F6 parcial, sin subir. La salida de F4 queda en 323 empresas resueltas (meta de 325). El contraste de F5 se hizo de forma automática sobre las entradas, sin preferentes. Lo pendiente está en [Plan y definiciones](PLAN_Y_DEFINICIONES.md)\
 **Base:** rama `feature/fundamentales-cartera`, commit `26509e0` (local, sin subir)\
 **Evidencia:** [informe de investigación](https://claude.ai/artifact/Uw8eqvbpP1Dz8a25kTUn9c) y `fundamentales_datos.xlsx`
 
