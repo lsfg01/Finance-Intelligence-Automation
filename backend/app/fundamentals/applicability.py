@@ -4,7 +4,7 @@ from .contracts import Metric
 from .facts import Accounts
 
 
-APPLICABILITY_VERSION = "applicability-1"
+APPLICABILITY_VERSION = "applicability-2"
 # Sin sentido para una entidad que capta depósitos o vende seguros.
 FINANCIAL_NOT_APPLICABLE = frozenset({
     Metric.GROSS_MARGIN, Metric.EBITDA_MARGIN, Metric.EBIT_MARGIN, Metric.ENTERPRISE_VALUE, Metric.EV_EBITDA,
@@ -30,6 +30,9 @@ def financial_kind(sic: str | None, accounts: Accounts | None) -> str | None:
     for kind, concepts in SECTOR_FACTS.items():
         has_facts = bool(concepts & accounts.facts.keys())
         if sic and sic.isdigit():
+            # Intermediarios bursátiles que captan depósitos, como Goldman Sachs o Schwab.
+            if kind == "banking" and int(sic) == 6211 and "Deposits" in accounts.facts:
+                return kind
             if int(sic) in SIC_RANGES[kind] and has_facts:
                 return kind
         # Sin código, además de las partidas hace falta un balance sin separación corriente.

@@ -211,3 +211,22 @@ def test_coverage_records_one_status_per_indicator(tmp_path):
                    make_sources(tmp_path / "f.sqlite3"), Decimal(10))
     assert rows[0]["resolved"] == "1" and rows[0]["market_cap"] == "value"
     assert rows[0]["forward_pe"] == "source_pending" and "isin" in rows[1]["error"]
+
+
+def test_ebit_accepts_net_interest_only_as_an_expense(tmp_path):
+    pretax = "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
+    for name, net, expected in (("gasto", -7_000_000, Decimal(10)), ("signo", 7_000_000, None)):
+        folder = tmp_path / name
+        folder.mkdir()
+        _, rows = calculated(folder, facts=company(
+            year={pretax: 9_000_000, "InterestIncomeExpenseNet": net}, drop=("OperatingIncomeLoss",)))
+        assert rows[Metric.EBIT_MARGIN].value == expected
+
+
+def test_broker_with_deposits_is_banking(tmp_path):
+    class Edgar(FakeEdgar):
+        def fetch(self, cik, filename, *, resolved_cik):
+            return {**SUBMISSIONS, "sic": "6211"}
+
+    result, _ = calculated(tmp_path, edgar=Edgar(company(balance={"Deposits": 500_000_000})))
+    assert sum(item.status == "not_applicable" for item in result.traces) == 10

@@ -24,7 +24,7 @@ from .sources import EDGAR_ISSUERS, Page, Publication, Section
 BASE = "https://data.sec.gov/submissions/"
 NAMES = {"MICROSOFT": "Microsoft", "NVIDIA": "NVIDIA"}
 FACTS_BASE = "https://data.sec.gov/api/xbrl/companyfacts/"
-MAX_RESPONSE_BYTES = 4_000_000
+MAX_RESPONSE_BYTES = 12_000_000
 MAX_FACTS_BYTES = 40_000_000
 MAX_RETRY_WAIT = 2.0
 REQUEST_INTERVAL = 0.25

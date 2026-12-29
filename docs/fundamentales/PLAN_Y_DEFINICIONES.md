@@ -2,7 +2,7 @@
 
 Para cada acción de la cartera, el worker calcula los 20 indicadores que declara el [contrato de entrada a Inteligencia v1](../../artifacts/intelligence/v1/README.md). Usa fuentes gratuitas y aritmética `Decimal`. No interviene ningún modelo de IA. Los fondos y los ETF quedan fuera de este MVP.
 
-Versión de las definiciones: `fundamentals-5`, con las reglas de aplicabilidad `applicability-1`. Un cambio en una fórmula, en el orden de los conceptos o en una regla de selección exige una versión nueva.
+Versión de las definiciones: `fundamentals-6`, con las reglas de aplicabilidad `applicability-2`. Un cambio en una fórmula, en el orden de los conceptos o en una regla de selección exige una versión nueva.
 
 Documentos de partida: [investigación](INVESTIGACION_FUNDAMENTALES.md), [resumen](RESUMEN_VIAS_20_DE_20.md), [plan de implementación](PLAN_IMPLEMENTACION_FUNDAMENTALES.md) y [datos por empresa](fundamentales_datos.xlsx).
 
@@ -23,7 +23,7 @@ Aceptado el 21 de diciembre de 2026: para cada acción cuyo emisor se identifica
 
 Las reglas de [`applicability.py`](../../backend/app/fundamentals/applicability.py) son:
 
-- **Banca y seguros:** código SIC (6000–6199 y 6300–6399) confirmado por partidas propias del sector. Sin código (ESEF), partidas del sector y balance sin activo corriente. Quedan fuera los márgenes bruto, EBITDA y EBIT, el EV, EV/EBITDA, deuda neta/EBITDA, cobertura, deuda/patrimonio, liquidez y prueba ácida.
+- **Banca y seguros:** código SIC (6000–6199 y 6300–6399) confirmado por partidas propias del sector, o SIC 6211 con depósitos de clientes en el balance. Sin código (ESEF), partidas del sector y balance sin activo corriente. Quedan fuera los márgenes bruto, EBITDA y EBIT, el EV, EV/EBITDA, deuda neta/EBITDA, cobertura, deuda/patrimonio, liquidez y prueba ácida.
 - **Situación:** PER histórico con BPA menor o igual que cero; precio/valor contable y deuda/patrimonio con patrimonio no positivo; EV/EBITDA y deuda neta/EBITDA con EBITDA no positivo; cobertura con deuda e intereses publicados como cero; PER previsto y PEG sin beneficio o crecimiento previsto.
 
 `not_disclosed` solo sale de una tabla revisada, que hoy tiene un caso: los intereses de Apple en 2026. Las empresas del S&P 500 a las que solo falta el margen bruto siguen como `not_found` hasta que el equipo las revise.
@@ -93,8 +93,8 @@ Las magnitudes de cuentas corresponden al ejercicio completo (`FY`) o a su cierr
 Reglas que afectan a la lectura:
 
 - **Efectivo** incluye efectivo y equivalentes, o la cifra con efectivo restringido si es la única, con nota. Las inversiones a corto plazo quedan fuera porque varios emisores, entre ellos NVIDIA, no las publican con una etiqueta estándar.
-- **Deuda** incluye préstamos, bonos y valores a corto y largo plazo, y en NIIF los arrendamientos. No se acepta si solo se reconoce una parte. En US GAAP excluye los arrendamientos operativos. Si dos etiquetas del corto plazo llevan el mismo importe, se cuentan una vez.
-- **EBIT** es el resultado de explotación. Si falta, se deduce como resultado antes de impuestos más intereses menos ingresos financieros; sin estos últimos queda sin valor.
+- **Deuda** incluye préstamos, bonos y valores a corto y largo plazo, y en NIIF los arrendamientos. No se acepta si solo se reconoce una parte; la parte corriente puede salir de los vencimientos a doce meses, con nota. En US GAAP excluye los arrendamientos operativos. Si dos etiquetas del corto plazo llevan el mismo importe, se cuentan una vez.
+- **EBIT** es el resultado de explotación. Si falta, se deduce como resultado antes de impuestos más intereses menos ingresos financieros, o quitando el interés neto si se publica como gasto. Sin esos datos queda sin valor.
 - **Acciones** es el total de la portada del último informe. Si falta y el BPA es único, se usa el balance, la media básica o, por último, beneficio de la dominante ÷ BPA básico, con una nota. Las derivadas no sirven para el crecimiento de acciones diluidas.
 - **Desdoblamientos** posteriores a las cuentas ajustan acciones y BPA. Si no se pueden comprobar, la traza lo avisa.
 - **Patrimonio** de la dominante; si falta, el total menos minoritarios.
@@ -121,6 +121,21 @@ Las demás cifras de la tabla proceden de una ejecución previa con un directori
 | Apple (precio de prueba) | 17 de 20 | Consenso e intereses, que no publica por separado |
 | SAP, ISIN alemán (precio de prueba) | 18 de 20 | Consenso |
 | Iberdrola (precio de prueba) | 10 de 20 | Número de acciones, deuda con etiqueta propia y consenso |
+
+### Cobertura del S&P 500
+
+Medida el 29 de diciembre de 2026 con `coverage`, cuentas reales de la SEC y un precio supuesto. Son 499 emisores: el símbolo `96021` del libro no figura en el directorio de la SEC. Mide presencia de datos, no exactitud.
+
+| Sobre los 18 indicadores sin consenso | Empresas |
+|---|---|
+| Resueltos | 251 |
+| Con los 18 valores | 184 |
+| Solo falta el margen bruto | 96 |
+| Solo faltan indicadores que dependen de la deuda o del EBIT | 51 |
+
+**No se alcanza la meta de 325.** Si el equipo clasifica las 96 del margen bruto como `not_disclosed`, serían 347. Las otras 51 no etiquetan la deuda completa o los ingresos financieros, y el plan prohíbe suponerlos cero.
+
+Las cifras de la tabla anterior por emisor son de `fundamentals-1`. No se ha hecho el contraste manual de 30 emisores.
 
 ## Límites
 

@@ -9,7 +9,7 @@ from .contracts import IncomingIndicator, Metric, MetricTrace, SourceRecord, Tra
 from .facts import Accounts, AccountsError, Fact
 
 
-DEFINITIONS_VERSION = "fundamentals-5"
+DEFINITIONS_VERSION = "fundamentals-6"
 RATIO_STEP = Decimal("0.000001")
 AMOUNT_STEP = Decimal("0.01")
 # Fuera de este margen, el BPA del ejercicio y el precio pueden referirse a acciones distintas.
@@ -51,6 +51,8 @@ CONCEPTS = {
         "inventory": ("InventoryNet",),
         "finance_income": ("InvestmentIncomeInterest", "InvestmentIncomeInterestAndDividend", "InterestIncomeOther",
                            "InvestmentIncomeNonoperating"),
+        "net_interest": ("InterestIncomeExpenseNonoperatingNet", "InterestIncomeExpenseNet"),
+        "debt_next_year": ("LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths",),
         "bonds_long": (),
         "bonds_current": (),
         "lease_total": (),
@@ -95,6 +97,8 @@ CONCEPTS = {
         "current_liabilities": ("CurrentLiabilities",),
         "inventory": ("Inventories", "InventoriesTotal"),
         "finance_income": ("FinanceIncome",),
+        "net_interest": (),
+        "debt_next_year": (),
         "bonds_long": ("NoncurrentPortionOfNoncurrentBondsIssued",),
         "bonds_current": ("CurrentBondsIssuedAndCurrentPortionOfNoncurrentBondsIssued",
                           "CurrentPortionOfNoncurrentBondsIssued"),
@@ -288,6 +292,11 @@ class Calculator:
         if found := self.find("ebit"):
             return found
         pretax, interest, income = self.find("pretax"), self.find("interest"), self.find("finance_income")
+        net = self.find("net_interest")
+        # Un neto positivo puede ser un error de signo del emisor: solo se admite como gasto neto.
+        if (pretax and net and (interest is None or income is None) and net.value <= 0
+                and (interest is None or -net.value <= interest.value)):
+            return (pretax - net).noted("EBIT calculado como resultado antes de impuestos sin el interés neto")
         if pretax is None or interest is None:
             raise Missing("Las cuentas del ejercicio no publican resultado de explotación ni datos para deducirlo")
         if income is None:
@@ -319,6 +328,9 @@ class Calculator:
         if current is None:
             portion = self.find("debt_current_portion", how="instant")
             current = self._joined(self._joined(portion, short), self.find("bonds_current", how="instant"))
+        if long is not None and current is None and total is None:
+            if due := self.find("debt_next_year", how="instant"):
+                current = due.noted("Parte corriente de la deuda tomada de los vencimientos a doce meses")
         if total is not None and (long is None or total.value >= long.value and current is None):
             # El total a largo plazo ya incluye su parte corriente.
             return self._leases(total + short if short is not None else total)
