@@ -36,6 +36,8 @@ ALPHA_VANTAGE_URL = "https://www.alphavantage.co/query"
 INTERVALS = {"api.openfigi.com": 2.5, "www.alphavantage.co": 1.3}
 MAX_BYTES = 60_000_000
 CAPTURE_TTL = timedelta(days=1)
+# El consenso cambia despacio y la cuota gratuita es pequeña.
+ESTIMATES_TTL = timedelta(days=7)
 USER_AGENT = "Finance-Intelligence-Automation"
 
 
@@ -266,7 +268,8 @@ class FreeSources:
 
     # Mercado
 
-    def _alpha_vantage(self, function: str, symbol: str, field: str) -> Capture:
+    def _alpha_vantage(self, function: str, symbol: str, field: str,
+                       ttl: timedelta = CAPTURE_TTL) -> Capture:
         if not self.key:
             raise SourceError("Falta ALPHA_VANTAGE_API_KEY, la clave gratuita de Alpha Vantage", "source_pending")
 
@@ -279,7 +282,7 @@ class FreeSources:
 
         # La clave viaja solo en la petición y queda fuera del índice de capturas.
         url = f"{ALPHA_VANTAGE_URL}?{urlencode({'function': function, 'symbol': symbol, 'apikey': self.key})}"
-        return self._capture(f"alphavantage:{function}:{symbol}", lambda: self._read(url, "Alpha Vantage"), check)
+        return self._capture(f"alphavantage:{function}:{symbol}", lambda: self._read(url, "Alpha Vantage"), check, ttl)
 
     def close(self, symbol: str, before: date) -> tuple[date, Decimal, Capture]:
         """Último cierre sin ajustar de una sesión terminada antes del día indicado."""
@@ -295,7 +298,7 @@ class FreeSources:
         return max(rows), rows[max(rows)], capture
 
     def estimates(self, symbol: str, source_id: str) -> tuple[tuple[Estimate, ...], Capture]:
-        capture = self._alpha_vantage("EARNINGS_ESTIMATES", symbol, "estimates")
+        capture = self._alpha_vantage("EARNINGS_ESTIMATES", symbol, "estimates", ESTIMATES_TTL)
         try:
             rows = tuple(
                 Estimate(date.fromisoformat(row["date"]), Decimal(row["eps_estimate_average"]), source_id)
