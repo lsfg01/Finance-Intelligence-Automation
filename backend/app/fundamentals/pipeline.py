@@ -18,6 +18,7 @@ from .contracts import (
     TraceInput,
 )
 from .facts import Accounts, AccountsError, check_age, esef_accounts, sec_accounts
+from .levels import level
 from .listings import find_isin
 from .formulas import DEFINITIONS_VERSION, Inputs, Quote, calculate
 from .sources import ESEF_URL, FreeSources, SourceError
@@ -292,7 +293,8 @@ def _sic(identity: IssuerIdentity, sources: FreeSources) -> str | None:
         return None
 
 
-def issuer_fundamentals(issuer: Issuer, sources: FreeSources, position_ids: tuple[str, ...] = ()) -> IssuerFundamentals:
+def issuer_fundamentals(issuer: Issuer, sources: FreeSources, position_ids: tuple[str, ...] = (),
+                        *, assumed_price: Decimal | None = None) -> IssuerFundamentals:
     identity = issuer.identity
     # El primer corte elige las cuentas. El definitivo se fija tras la última captura.
     started = sources.clock()
@@ -315,7 +317,13 @@ def issuer_fundamentals(issuer: Issuer, sources: FreeSources, position_ids: tupl
         inputs = replace(inputs, share_note="Precio de la preferente aplicado a todas las acciones")
     if ratio:
         inputs = replace(inputs, receipt_ratio=ratio)
-    if accounts and identity.depositary_receipt and not ratio:
+    if accounts and assumed_price is not None:
+        # Solo para medir presencia de datos (`coverage`). Nunca se usa en un análisis.
+        assumed = TraceInput(concept="precio supuesto", value=assumed_price, unit=f"{accounts.currency}/share",
+                             end=started.date(), source_id=records[0].source_id)
+        inputs = replace(inputs, quote=Quote(assumed_price, accounts.currency, started.date(), (assumed,)),
+                         splits=(), estimates_problem="Consenso sin medir")
+    elif accounts and identity.depositary_receipt and not ratio:
         reason = "Certificado de depósito: las fuentes gratuitas no publican cuántas acciones representa"
         inputs = replace(inputs, quote_problem=reason, estimates_problem=reason)
     elif accounts:
@@ -364,6 +372,7 @@ def _sealed(identity: IssuerIdentity, inputs: Inputs, cutoff: datetime,
         cutoff=cutoff, target_company_id=identity.company_id, observations=observations,
     )
     return IssuerFundamentals(
+        level=level(identity, traces, inputs.accounts is not None),
         identity=identity, position_ids=position_ids, batch=batch, traces=traces,
         sources=tuple(source for source in inputs.sources if source.source_id in used),
     )

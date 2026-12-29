@@ -136,6 +136,8 @@ class IssuerFundamentals(DomainModel):
     batch: IndicatorBatch
     traces: tuple[MetricTrace, ...]
     sources: tuple[SourceRecord, ...]
+    # 1 completo, 2 índice admitido con huecos, 3 resto. None en informes anteriores.
+    level: int | None = None
 
 
 class SkippedPosition(DomainModel):

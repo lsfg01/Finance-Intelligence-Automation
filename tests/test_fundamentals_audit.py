@@ -191,3 +191,23 @@ def test_shares_are_derived_from_profit_over_basic_eps(tmp_path):
     assert rows[Metric.MARKET_CAP].value == 125_000_000
     assert any("BPA básico" in note for note in trace(result, Metric.MARKET_CAP).notes)
     assert rows[Metric.DILUTED_SHARES_GROWTH].value == 1
+
+
+# F5 · Medición y niveles
+
+def test_level_depends_on_index_membership_and_resolution(tmp_path, monkeypatch):
+    from app.fundamentals import levels
+    result, _ = calculated(tmp_path)
+    assert result.level == 3
+    monkeypatch.setattr(levels, "_members", lambda: (frozenset({CIK}), frozenset()))
+    assert levels.level(result.identity, result.traces, True) == 1
+    pending_one = result.traces[0].model_copy(update={"status": "source_pending"})
+    assert levels.level(result.identity, (pending_one, *result.traces[1:]), True) == 2
+
+
+def test_coverage_records_one_status_per_indicator(tmp_path):
+    from app.fundamentals.coverage import measure
+    rows = measure([{"cik": CIK, "name": "Vega"}, {"name": "sin identificador"}],
+                   make_sources(tmp_path / "f.sqlite3"), Decimal(10))
+    assert rows[0]["resolved"] == "1" and rows[0]["market_cap"] == "value"
+    assert rows[0]["forward_pe"] == "source_pending" and "isin" in rows[1]["error"]

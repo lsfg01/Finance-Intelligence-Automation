@@ -346,9 +346,9 @@ function renderFundamentals(data) {
  if (!data) return '';
  if (data.status === 'disabled') return '<h4>Fundamentales</h4><p class="muted">La consulta de fuentes gratuitas está desactivada en el worker.</p>';
  if (data.status === 'failed') return '<h4>Fundamentales</h4><p class="muted">No se pudieron calcular en esta ejecución.</p>';
- const issuers = data.issuers.map(({identity,batch,traces})=>{
+ const issuers = data.issuers.map(({identity,batch,traces,level})=>{
   const notes = Object.fromEntries(traces.map(row=>[row.metric,row]));
-  return `<details><summary><strong>${esc(identity.name)}</strong> · ${esc(coverageSummary(batch, traces))}</summary>
+  return `<details><summary><strong>${esc(identity.name)}</strong>${level ? ` · Nivel ${esc(level)}` : ''} · ${esc(coverageSummary(batch, traces))}</summary>
    <div class="table-scroll" tabindex="0" role="region" aria-label="Fundamentales de ${esc(identity.name)}"><table>
    <thead><tr><th>Indicador</th><th>Valor</th><th>Periodo</th><th>Fuente</th></tr></thead><tbody>${batch.observations.map(row=>`<tr>
     <td>${esc(METRIC_NAMES[row.metric] ?? row.metric)}<br><span class="small muted">${esc(notes[row.metric]?.formula ?? '')}</span></td>
