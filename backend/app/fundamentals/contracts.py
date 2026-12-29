@@ -118,11 +118,16 @@ class TraceInput(DomainModel):
     source_id: NonEmpty
 
 
+Status = Literal["value", "not_applicable", "not_disclosed", "not_found", "source_unavailable", "source_pending"]
+
+
 class MetricTrace(DomainModel):
     metric: Metric
     formula: NonEmpty
     inputs: tuple[TraceInput, ...] = ()
     notes: tuple[str, ...] = ()
+    # Los informes anteriores a los estados se leen con None.
+    status: Status | None = None
 
 
 class IssuerFundamentals(DomainModel):

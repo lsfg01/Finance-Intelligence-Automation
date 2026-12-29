@@ -326,18 +326,33 @@ function indicatorValue(row) {
  return `${(number / 1e6).toLocaleString('es-ES',{maximumFractionDigits:0})} M ${row.unit}`;
 }
 
+const STATUS_NAMES = {
+ not_applicable:'No aplica',not_disclosed:'No publicado',not_found:'No localizado',
+ source_unavailable:'Fuente no disponible',source_pending:'Pendiente de fuente'
+};
+
+function coverageSummary(batch, traces) {
+ const known = batch.observations.filter(row=>row.value !== null).length;
+ if (!traces.some(row=>row.status)) return `${known} de ${batch.observations.length} indicadores`;
+ const count = status => traces.filter(row=>row.status === status).length;
+ const parts = [`${known} de ${batch.observations.length - count('not_applicable')} aplicables`];
+ if (count('source_pending')) parts.push(`${count('source_pending')} pendientes de fuente`);
+ if (count('not_disclosed')) parts.push(`${count('not_disclosed')} no publicados`);
+ if (count('not_applicable')) parts.push(`${count('not_applicable')} no aplican`);
+ return parts.join(' · ');
+}
+
 function renderFundamentals(data) {
  if (!data) return '';
  if (data.status === 'disabled') return '<h4>Fundamentales</h4><p class="muted">La consulta de fuentes gratuitas está desactivada en el worker.</p>';
  if (data.status === 'failed') return '<h4>Fundamentales</h4><p class="muted">No se pudieron calcular en esta ejecución.</p>';
  const issuers = data.issuers.map(({identity,batch,traces})=>{
   const notes = Object.fromEntries(traces.map(row=>[row.metric,row]));
-  const known = batch.observations.filter(row=>row.value !== null).length;
-  return `<details><summary><strong>${esc(identity.name)}</strong> · ${known} de ${batch.observations.length} indicadores</summary>
+  return `<details><summary><strong>${esc(identity.name)}</strong> · ${esc(coverageSummary(batch, traces))}</summary>
    <div class="table-scroll" tabindex="0" role="region" aria-label="Fundamentales de ${esc(identity.name)}"><table>
    <thead><tr><th>Indicador</th><th>Valor</th><th>Periodo</th><th>Fuente</th></tr></thead><tbody>${batch.observations.map(row=>`<tr>
     <td>${esc(METRIC_NAMES[row.metric] ?? row.metric)}<br><span class="small muted">${esc(notes[row.metric]?.formula ?? '')}</span></td>
-    <td>${row.value === null ? `<span class="muted">Sin dato · ${esc(row.missing_reason)}</span>` : esc(indicatorValue(row))}
+    <td>${row.value === null ? `<span class="muted">${esc(STATUS_NAMES[notes[row.metric]?.status] ?? 'Sin dato')} · ${esc(row.missing_reason)}</span>` : esc(indicatorValue(row))}
      ${(notes[row.metric]?.notes ?? []).map(note=>`<br><span class="small muted">${esc(note)}</span>`).join('')}</td>
     <td>${esc(row.period ?? '—')}${row.as_of ? `<br><span class="small muted">${esc(row.as_of)}</span>` : ''}</td>
     <td class="small">${esc(row.source)}</td></tr>`).join('')}</tbody></table></div>

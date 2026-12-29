@@ -4,11 +4,12 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Context, Decimal, ROUND_HALF_EVEN, localcontext
 
+from .applicability import FINANCIAL_NOT_APPLICABLE, NOT_DISCLOSED, financial_kind
 from .contracts import IncomingIndicator, Metric, MetricTrace, SourceRecord, TraceInput
 from .facts import Accounts, AccountsError, Fact
 
 
-DEFINITIONS_VERSION = "fundamentals-2"
+DEFINITIONS_VERSION = "fundamentals-3"
 RATIO_STEP = Decimal("0.000001")
 AMOUNT_STEP = Decimal("0.01")
 # Fuera de este margen, el BPA del ejercicio y el precio pueden referirse a acciones distintas.
@@ -137,7 +138,11 @@ PRICED = {
 
 
 class Missing(Exception):
-    """Motivo por el que un indicador queda sin valor."""
+    """Motivo y estado por el que un indicador queda sin valor."""
+
+    def __init__(self, reason: str, status: str = "not_found"):
+        super().__init__(reason)
+        self.status = status
 
 
 @dataclass(frozen=True)
@@ -172,6 +177,11 @@ class Inputs:
     # None significa que no se han podido comprobar.
     splits: tuple[tuple[date, Decimal], ...] | None = None
     splits_source_id: str | None = None
+    accounts_status: str = "not_found"
+    quote_status: str = "not_found"
+    estimates_status: str = "source_pending"
+    sic: str | None = None
+    cik: str | None = None
 
 
 @dataclass(frozen=True)
@@ -193,9 +203,9 @@ class Term:
     def __mul__(self, other: "Term") -> "Term":
         return self._with(other, self.value * other.value)
 
-    def over(self, other: "Term", name: str) -> "Term":
+    def over(self, other: "Term", name: str, status: str = "not_found") -> "Term":
         if other.value <= 0:
-            raise Missing(f"El múltiplo carece de sentido económico: {name} no es positivo")
+            raise Missing(f"El múltiplo carece de sentido económico: {name} no es positivo", status)
         return self._with(other, self.value / other.value)
 
     def noted(self, note: str) -> "Term":
@@ -214,7 +224,7 @@ class Calculator:
     @property
     def accounts(self) -> Accounts:
         if self.data.accounts is None:
-            raise Missing(self.data.accounts_problem or "Sin cuentas anuales utilizables")
+            raise Missing(self.data.accounts_problem or "Sin cuentas anuales utilizables", self.data.accounts_status)
         return self.data.accounts
 
     def _term(self, fact: Fact) -> Term:
@@ -342,7 +352,7 @@ class Calculator:
     def price(self) -> Term:
         self.accounts  # Sin cuentas, ese es el motivo que procede mostrar.
         if self.data.quote is None:
-            raise Missing(self.data.quote_problem or "Sin precio utilizable al corte")
+            raise Missing(self.data.quote_problem or "Sin precio utilizable al corte", self.data.quote_status)
         return Term(self.data.quote.value, self.data.quote.inputs)
 
     def shares(self) -> Term:
@@ -409,7 +419,8 @@ class Calculator:
         rows = sorted((row for row in self.data.estimates if (row.year_end - end).days > 180),
                       key=lambda row: row.year_end)
         if not rows or (rows[0].year_end - end).days > 550:
-            raise Missing(self.data.estimates_problem or "Sin previsión de BPA para el ejercicio siguiente")
+            raise Missing(self.data.estimates_problem or "Sin previsión de BPA para el ejercicio siguiente",
+                          self.data.estimates_status)
 
         def term(row: Estimate) -> Term:
             return Term(row.eps, (TraceInput(
@@ -456,28 +467,31 @@ class Calculator:
     def historical_pe(self) -> Term:
         self.comparable_share()
         factor = self.split_factor(self.accounts.available_at.date())
-        return (self.price() * factor).over(self.eps(), "el BPA diluido")
+        return (self.price() * factor).over(self.eps(), "el BPA diluido", "not_applicable")
 
     def forward_pe(self) -> Term:
         price = self.price()
         if self.data.splits is None:
             price = price.noted("Desdoblamientos sin comprobar")
-        return price.over(self.estimates()[0], "el BPA previsto")
+        return price.over(self.estimates()[0], "el BPA previsto", "not_applicable")
 
     def ev_ebitda(self) -> Term:
-        return self.enterprise_value().over(self.ebitda(), "el EBITDA")
+        return self.enterprise_value().over(self.ebitda(), "el EBITDA", "not_applicable")
 
     def price_sales(self) -> Term:
         return self.market_cap().over(self.revenue(), "la cifra de ingresos")
 
     def net_debt_ebitda(self) -> Term:
-        return (self.debt() - self.cash()).over(self.ebitda(), "el EBITDA")
+        return (self.debt() - self.cash()).over(self.ebitda(), "el EBITDA", "not_applicable")
 
     def interest_coverage(self) -> Term:
-        return self.ebit().over(self.need("interest", "el gasto por intereses"), "el gasto por intereses")
+        interest = self.need("interest", "el gasto por intereses")
+        if interest.value == 0 and self.debt().value == 0:
+            raise Missing("Sin deuda ni intereses publicados como cero", "not_applicable")
+        return self.ebit().over(interest, "el gasto por intereses")
 
     def debt_equity(self) -> Term:
-        return self.debt().over(self.equity(), "el patrimonio")
+        return self.debt().over(self.equity(), "el patrimonio", "not_applicable")
 
     def current_ratio(self) -> Term:
         return self.need("current_assets", "el activo corriente", how="instant").over(
@@ -491,15 +505,15 @@ class Calculator:
                            "el pasivo corriente")
 
     def price_book(self) -> Term:
-        return self.market_cap().over(self.equity(), "el patrimonio")
+        return self.market_cap().over(self.equity(), "el patrimonio", "not_applicable")
 
     def peg_ratio(self) -> Term:
         first, second, *_ = self.estimates()
         if second is None:
-            raise Missing("Sin previsión de BPA para el segundo ejercicio")
-        ratio = second.over(first, "el BPA previsto")
+            raise Missing("Sin previsión de BPA para el segundo ejercicio", "source_pending")
+        ratio = second.over(first, "el BPA previsto", "not_applicable")
         growth = Term((ratio.value - 1) * 100, ratio.inputs)
-        return self.forward_pe().over(growth, "el crecimiento previsto del BPA")
+        return self.forward_pe().over(growth, "el crecimiento previsto del BPA", "not_applicable")
 
     def diluted_shares_growth(self) -> Term:
         return self.growth("diluted_shares", "la media de acciones diluidas", unit="shares")
@@ -534,10 +548,21 @@ class Calculator:
 
     def indicator(self, metric: Metric) -> tuple[IncomingIndicator, MetricTrace]:
         problem = term = None
+        status = "value"
+        kind = financial_kind(self.data.sic, self.data.accounts)
         try:
+            if kind and metric in FINANCIAL_NOT_APPLICABLE:
+                label = "banca" if kind == "banking" else "seguros"
+                raise Missing(f"No aplica en {label}", "not_applicable")
             term = getattr(self, metric.value)()
-        except (Missing, AccountsError) as error:
-            problem = str(error)
+        except Missing as error:
+            problem, status = str(error), error.status
+        except AccountsError as error:
+            problem, status = str(error), "not_found"
+        if status == "not_found" and self.data.accounts:
+            checked = NOT_DISCLOSED.get((self.data.cik, self.data.accounts.year_end.year, metric))
+            if checked:
+                problem, status = checked, "not_disclosed"
         by_id = {source.source_id: source for source in (*self.data.sources, self.data.accounts_source)}
         used = [by_id[key] for key in dict.fromkeys(item.source_id for item in term.inputs)] if term else []
         records = used or [self.data.accounts_source]
@@ -554,7 +579,8 @@ class Calculator:
             retrieved_at=max(record.retrieved_at for record in records), missing_reason=problem,
         )
         return indicator, MetricTrace(metric=metric, formula=FORMULAS[metric],
-                                      inputs=term.inputs if term else (), notes=term.notes if term else ())
+                                      inputs=term.inputs if term else (), notes=term.notes if term else (),
+                                      status=status)
 
 
 def _rounded(value: Decimal, metric: Metric) -> Decimal:

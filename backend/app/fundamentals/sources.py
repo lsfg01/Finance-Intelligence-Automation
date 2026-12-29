@@ -42,6 +42,10 @@ USER_AGENT = "Finance-Intelligence-Automation"
 class SourceError(OSError):
     """Mensaje publicable. Nunca incluye la URL, que puede llevar la clave."""
 
+    def __init__(self, message: str, status: str = "source_unavailable"):
+        super().__init__(message)
+        self.status = status
+
 
 @dataclass(frozen=True)
 class Capture:
@@ -256,7 +260,7 @@ class FreeSources:
 
     def _alpha_vantage(self, function: str, symbol: str, field: str) -> Capture:
         if not self.key:
-            raise SourceError("Falta ALPHA_VANTAGE_API_KEY, la clave gratuita de Alpha Vantage")
+            raise SourceError("Falta ALPHA_VANTAGE_API_KEY, la clave gratuita de Alpha Vantage", "source_pending")
 
         def check(capture: Capture):
             payload = capture.json()
@@ -279,7 +283,7 @@ class FreeSources:
             raise SourceError("Alpha Vantage devolvió precios inválidos") from None
         rows = {day: value for day, value in rows.items() if day < before and value.is_finite() and value > 0}
         if not rows or (before - max(rows)).days > 7:
-            raise SourceError("Alpha Vantage: sin un cierre de los últimos siete días")
+            raise SourceError("Alpha Vantage: sin un cierre de los últimos siete días", "not_found")
         return max(rows), rows[max(rows)], capture
 
     def estimates(self, symbol: str, source_id: str) -> tuple[tuple[Estimate, ...], Capture]:

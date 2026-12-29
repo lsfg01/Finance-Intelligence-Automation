@@ -204,12 +204,12 @@ def _quote(issuer: Issuer, currency: str, us_domestic: bool, sources: FreeSource
                               url=ALPHA_VANTAGE_DOCS, sha256=capture.digest,
                               available_at=capture.retrieved_at, retrieved_at=capture.retrieved_at)
     else:
-        raise SourceError("La valoración no aporta un precio de una fuente admitida")
+        raise SourceError("La valoración no aporta un precio de una fuente admitida", "not_found")
     inputs = (TraceInput(concept="price", value=value, unit=f"{unit}/share", end=day, source_id=record.source_id),)
     if unit == currency:
         return Quote(value, currency, day, inputs), (record,)
     if {unit, currency} != {"EUR", "USD"}:
-        raise SourceError(f"Sin conversión gratuita de {unit} a {currency} en el adaptador del BCE")
+        raise SourceError(f"Sin conversión gratuita de {unit} a {currency} en el adaptador del BCE", "not_found")
     rate = sources.euro_dollar(day)
     fx = SourceRecord(source_id=f"fx:{rate.observation_id}", label="BCE · EUR/USD", url=rate.source,
                       available_at=rate.retrieved_at, retrieved_at=rate.retrieved_at)
@@ -219,15 +219,24 @@ def _quote(issuer: Issuer, currency: str, us_domestic: bool, sources: FreeSource
     return Quote(converted, currency, day, inputs), (record, fx)
 
 
+def _sic(identity: IssuerIdentity, sources: FreeSources) -> str | None:
+    if not identity.cik:
+        return None
+    try:
+        return str(sources.sec_submissions(identity.cik).get("sic") or "") or None
+    except (EdgarError, SourceError):
+        return None
+
+
 def issuer_fundamentals(issuer: Issuer, sources: FreeSources, position_ids: tuple[str, ...] = ()) -> IssuerFundamentals:
     identity = issuer.identity
     # El primer corte elige las cuentas. El definitivo se fija tras la última captura.
     started = sources.clock()
-    sector = None
+    sector, accounts_status = None, "not_found"
     try:
         accounts, problem, records, sector = _accounts(issuer, sources, started)
     except (EdgarError, SourceError) as error:
-        accounts, problem = None, str(error)
+        accounts, problem, accounts_status = None, str(error), "source_unavailable"
         records = (SourceRecord(source_id=f"accounts:{identity.company_id}", label="Cuentas anuales sin capturar",
                                 url=ESEF_URL if identity.lei else "https://data.sec.gov", retrieved_at=started),)
     except (KeyError, TypeError, ValueError, AttributeError):
@@ -235,7 +244,8 @@ def issuer_fundamentals(issuer: Issuer, sources: FreeSources, position_ids: tupl
         records = (SourceRecord(source_id=f"accounts:{identity.company_id}", label="Cuentas anuales ilegibles",
                                 url=ESEF_URL if identity.lei else "https://data.sec.gov", retrieved_at=started),)
     inputs = Inputs(company_id=identity.company_id, accounts=accounts, accounts_source=records[0], sources=records,
-                    sector=sector, accounts_problem=problem)
+                    sector=sector, accounts_problem=problem, accounts_status=accounts_status,
+                    cik=identity.cik, sic=_sic(identity, sources) if accounts else None)
     if accounts and identity.depositary_receipt:
         reason = "Certificado de depósito: las fuentes gratuitas no publican cuántas acciones representa"
         inputs = replace(inputs, quote_problem=reason, estimates_problem=reason)
@@ -245,7 +255,7 @@ def issuer_fundamentals(issuer: Issuer, sources: FreeSources, position_ids: tupl
             quote, extra = _quote(issuer, accounts.currency, domestic, sources, started.date())
             inputs = replace(inputs, quote=quote, sources=inputs.sources + extra)
         except SourceError as error:
-            inputs = replace(inputs, quote_problem=str(error))
+            inputs = replace(inputs, quote_problem=str(error), quote_status=error.status)
         if inputs.quote and issuer.us_symbol:
             source_id = f"alphavantage:splits:{issuer.us_symbol}"
             try:
@@ -266,7 +276,8 @@ def issuer_fundamentals(issuer: Issuer, sources: FreeSources, position_ids: tupl
                                       retrieved_at=capture.retrieved_at)
                 inputs = replace(inputs, estimates=estimates, sources=inputs.sources + (record,))
             except SourceError as error:
-                inputs = replace(inputs, estimates_problem=str(error))
+                inputs = replace(inputs, estimates_problem=str(error), estimates_status=error.status
+                                 if error.status == "source_unavailable" else "source_pending")
         else:
             inputs = replace(inputs, estimates_problem="Sin consenso gratuito para emisores que no presentan "
                                                        "cuentas US GAAP en dólares")

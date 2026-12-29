@@ -73,7 +73,6 @@ def test_derived_ebit_subtracts_finance_income(tmp_path):
 
 # F2 · Estados
 
-@pending("F2")
 def test_every_empty_indicator_has_a_status_and_banks_are_not_failures(tmp_path):
     facts = company(balance={"Deposits": 500_000_000}, drop=("GrossProfit", "OperatingIncomeLoss"))
     bank = {**SUBMISSIONS, "sic": "6022", "sicDescription": "State Commercial Banks"}
