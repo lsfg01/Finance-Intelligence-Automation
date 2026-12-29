@@ -269,7 +269,8 @@ def test_missing_inputs_leave_a_reason_instead_of_a_number(tmp_path, options, me
 
 def test_ebit_falls_back_to_pretax_plus_interest(tmp_path):
     pretax = "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
-    result, rows = calculated(tmp_path, facts=company(year={pretax: 9_000_000}, drop=("OperatingIncomeLoss",)))
+    result, rows = calculated(tmp_path, facts=company(
+        year={pretax: 9_000_000, "InvestmentIncomeInterest": 0}, drop=("OperatingIncomeLoss",)))
     assert rows[Metric.EBIT_MARGIN].value == Decimal("10.625")
     trace = next(item for item in result.traces if item.metric == Metric.EBIT_MARGIN)
     assert "antes de impuestos" in trace.notes[0]

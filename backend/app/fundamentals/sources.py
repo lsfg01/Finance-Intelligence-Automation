@@ -260,7 +260,7 @@ class FreeSources:
 
         def check(capture: Capture):
             payload = capture.json()
-            if not isinstance(payload, dict) or not payload.get(field):
+            if not isinstance(payload, dict) or payload.get(field) is None:
                 reason = "límite diario agotado o clave rechazada" if isinstance(payload, dict) and (
                     {"Information", "Note"} & payload.keys()) else "sin datos para el símbolo"
                 raise SourceError(f"Alpha Vantage: {reason}")
@@ -293,6 +293,17 @@ class FreeSources:
         except (KeyError, TypeError, ValueError, InvalidOperation):
             raise SourceError("Alpha Vantage devolvió previsiones inválidas") from None
         return tuple(row for row in rows if row.eps.is_finite()), capture
+
+    def splits(self, symbol: str) -> tuple[tuple[tuple[date, Decimal], ...], Capture]:
+        capture = self._alpha_vantage("SPLITS", symbol, "data")
+        try:
+            rows = tuple((date.fromisoformat(row["effective_date"]), Decimal(row["split_factor"]))
+                         for row in capture.json()["data"])
+        except (KeyError, TypeError, ValueError, InvalidOperation):
+            raise SourceError("Alpha Vantage devolvió desdoblamientos inválidos") from None
+        if not all(ratio.is_finite() and ratio > 0 for _, ratio in rows):
+            raise SourceError("Alpha Vantage devolvió desdoblamientos inválidos")
+        return rows, capture
 
     def euro_dollar(self, day: date) -> FXObservation:
         rate = None

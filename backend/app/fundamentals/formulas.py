@@ -8,7 +8,7 @@ from .contracts import IncomingIndicator, Metric, MetricTrace, SourceRecord, Tra
 from .facts import Accounts, AccountsError, Fact
 
 
-DEFINITIONS_VERSION = "fundamentals-1"
+DEFINITIONS_VERSION = "fundamentals-2"
 RATIO_STEP = Decimal("0.000001")
 AMOUNT_STEP = Decimal("0.01")
 # Fuera de este margen, el BPA del ejercicio y el precio pueden referirse a acciones distintas.
@@ -43,6 +43,13 @@ CONCEPTS = {
         "current_assets": ("AssetsCurrent",),
         "current_liabilities": ("LiabilitiesCurrent",),
         "inventory": ("InventoryNet",),
+        "finance_income": ("InvestmentIncomeInterest", "InvestmentIncomeInterestAndDividend", "InterestIncomeOther",
+                           "InvestmentIncomeNonoperating"),
+        "bonds_long": (),
+        "bonds_current": (),
+        "lease_total": (),
+        "lease_long": (),
+        "lease_current": (),
         "debt_total": (),
         "debt_long": ("LongTermDebtNoncurrent", "LongTermDebtAndCapitalLeaseObligations"),
         "debt_long_total": ("LongTermDebt",),
@@ -77,6 +84,13 @@ CONCEPTS = {
         "current_assets": ("CurrentAssets",),
         "current_liabilities": ("CurrentLiabilities",),
         "inventory": ("Inventories", "InventoriesTotal"),
+        "finance_income": ("FinanceIncome",),
+        "bonds_long": ("NoncurrentPortionOfNoncurrentBondsIssued",),
+        "bonds_current": ("CurrentBondsIssuedAndCurrentPortionOfNoncurrentBondsIssued",
+                          "CurrentPortionOfNoncurrentBondsIssued"),
+        "lease_total": ("LeaseLiabilities",),
+        "lease_long": ("NoncurrentLeaseLiabilities",),
+        "lease_current": ("CurrentLeaseLiabilities",),
         "debt_total": ("Borrowings",),
         "debt_long": ("LongtermBorrowings", "NoncurrentPortionOfNoncurrentBorrowings"),
         "debt_long_total": (),
@@ -155,6 +169,9 @@ class Inputs:
     quote_problem: str | None = None
     estimates: tuple[Estimate, ...] = ()
     estimates_problem: str | None = None
+    # None significa que no se han podido comprobar.
+    splits: tuple[tuple[date, Decimal], ...] | None = None
+    splits_source_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -248,10 +265,13 @@ class Calculator:
     def ebit(self) -> Term:
         if found := self.find("ebit"):
             return found
-        pretax, interest = self.find("pretax"), self.find("interest")
+        pretax, interest, income = self.find("pretax"), self.find("interest"), self.find("finance_income")
         if pretax is None or interest is None:
             raise Missing("Las cuentas del ejercicio no publican resultado de explotación ni datos para deducirlo")
-        return (pretax + interest).noted("EBIT calculado como resultado antes de impuestos más gasto por intereses")
+        if income is None:
+            raise Missing("Sin resultado de explotación publicado y sin ingresos financieros para deducirlo")
+        return (pretax + interest - income).noted(
+            "EBIT calculado como resultado antes de impuestos más intereses menos ingresos financieros")
 
     def ebitda(self) -> Term:
         ebit = self.ebit()
@@ -267,27 +287,41 @@ class Calculator:
         return ebit + depreciation + amortization
 
     def debt(self) -> Term:
-        """Préstamos y valores de deuda. Los arrendamientos operativos quedan fuera."""
+        """Préstamos, valores de deuda y, con NIIF, arrendamientos. Una deuda reconocida a medias no vale."""
         if found := self.find("debt_total", how="instant"):
-            return found
-        long = self.find("debt_long", how="instant")
-        total = self.find("debt_long_total", how="instant") if long is None else None
+            return self._leases(found)
+        long = self._joined(self.find("debt_long", how="instant"), self.find("bonds_long", how="instant"))
+        total = self.find("debt_long_total", how="instant")
         current = self.find("debt_current", how="instant")
-        portion = self.find("debt_current_portion", how="instant")
         short = self.find("debt_short", how="instant")
         if current is None:
-            # Una misma línea del balance puede llevar las dos etiquetas.
-            parts = [portion, short] if portion is None or short is None or portion.value != short.value else [short]
-            for part in parts:
-                if part is not None:
-                    current = part if current is None else current + part
-        if total is not None:
-            return total + short if short is not None else total
+            portion = self.find("debt_current_portion", how="instant")
+            current = self._joined(self._joined(portion, short), self.find("bonds_current", how="instant"))
+        if total is not None and (long is None or total.value >= long.value and current is None):
+            # El total a largo plazo ya incluye su parte corriente.
+            return self._leases(total + short if short is not None else total)
         if long is None and current is None:
             raise Missing("Las cuentas del ejercicio no publican deuda financiera con un concepto reconocido")
-        if long is None:
-            return current.noted("Sin deuda a largo plazo en el balance")
-        return long + current if current is not None else long.noted("Sin deuda a corto plazo en el balance")
+        if long is None or current is None:
+            part = "corto" if long is None else "largo"
+            raise Missing(f"Solo se reconoce la deuda a {part} plazo: no basta para conocer el total")
+        return self._leases(long + current)
+
+    @staticmethod
+    def _joined(first: Term | None, second: Term | None) -> Term | None:
+        """Suma dos líneas. Un mismo importe con dos etiquetas cuenta una vez."""
+        if first is None or second is None:
+            return first or second
+        return second if first.value == second.value else first + second
+
+    def _leases(self, debt: Term) -> Term:
+        if self.accounts.taxonomy != "ifrs-full":
+            return debt
+        leases = self.find("lease_total", how="instant") or self._joined(
+            self.find("lease_long", how="instant"), self.find("lease_current", how="instant"))
+        if leases is None:
+            return debt.noted("Sin pasivos por arrendamiento etiquetados")
+        return (debt + leases).noted("Incluye pasivos por arrendamiento")
 
     def cash(self) -> Term:
         return self.need("cash", "el efectivo y equivalentes", how="instant")
@@ -338,18 +372,35 @@ class Calculator:
         source = next((item.source_id for item in self.data.sources if item.source_id.endswith(fact.filing)),
                       self.data.accounts_source.source_id)
         term = self._term(fact)
-        return Term(term.value, (term.inputs[0].model_copy(update={"source_id": source}),))
+        term = Term(term.value, (term.inputs[0].model_copy(update={"source_id": source}),))
+        # El recuento de portada se refiere a su fecha; las demás cifras, a la de la presentación.
+        cover = fact.concept == "EntityCommonStockSharesOutstanding"
+        return term * self.split_factor(fact.end if cover else fact.available_at.date())
+
+    def split_factor(self, basis: date) -> Term:
+        """Acciones actuales por cada acción de la fecha del dato, según la fecha del precio."""
+        if self.data.quote is None:
+            return Term(Decimal(1))
+        if self.data.splits is None:
+            return Term(Decimal(1), notes=("Desdoblamientos sin comprobar",))
+        day, factor, inputs = self.data.quote.day, Decimal(1), []
+        for effective, ratio in self.data.splits:
+            if basis < effective <= day or day < effective <= basis:
+                factor = factor * ratio if effective <= day else factor / ratio
+                inputs.append(TraceInput(concept="split_factor", value=ratio, unit="ratio", end=effective,
+                                         source_id=self.data.splits_source_id))
+        return Term(factor, tuple(inputs), ("Ajustado por desdoblamientos posteriores",) if inputs else ())
 
     def comparable_share(self) -> None:
-        """Rechaza BPA y precio de acciones distintas tras un desdoblamiento posterior a las cuentas."""
+        """Rechaza BPA y precio de acciones distintas si queda un desdoblamiento sin explicar."""
         average = self.find("diluted_shares", unit="shares")
         try:
             current = self.shares()
         except Missing:
             return
         if average and average.value > 0:
-            ratio = current.value / average.value
-            if not SPLIT_RANGE[0] <= ratio <= SPLIT_RANGE[1]:
+            expected = average.value * self.split_factor(self.accounts.available_at.date()).value
+            if not SPLIT_RANGE[0] <= current.value / expected <= SPLIT_RANGE[1]:
                 raise Missing("El número de acciones cambió tras el cierre: posible desdoblamiento sin reflejar en el BPA")
 
     def estimates(self) -> tuple[Term, Term | None, date, date | None]:
@@ -404,10 +455,13 @@ class Calculator:
 
     def historical_pe(self) -> Term:
         self.comparable_share()
-        return self.price().over(self.eps(), "el BPA diluido")
+        factor = self.split_factor(self.accounts.available_at.date())
+        return (self.price() * factor).over(self.eps(), "el BPA diluido")
 
     def forward_pe(self) -> Term:
         price = self.price()
+        if self.data.splits is None:
+            price = price.noted("Desdoblamientos sin comprobar")
         return price.over(self.estimates()[0], "el BPA previsto")
 
     def ev_ebitda(self) -> Term:

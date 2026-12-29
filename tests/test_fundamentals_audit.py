@@ -27,7 +27,6 @@ def trace(result, metric):
 
 # F1 · Cifras erróneas
 
-@pending("F1")
 def test_split_after_the_filing_adjusts_shares_and_eps(tmp_path):
     web = FakeWeb()
     web.splits = {"symbol": "VEGA", "data": [{"effective_date": "2026-06-01", "split_factor": "10.0000"}]}
@@ -40,14 +39,12 @@ def test_split_after_the_filing_adjusts_shares_and_eps(tmp_path):
     assert rows[Metric.MARKET_CAP].value == 125_000_000
 
 
-@pending("F1")
 @pytest.mark.parametrize("missing", ["LongTermDebtNoncurrent", "LongTermDebtCurrent"])
 def test_partial_debt_is_not_a_total(tmp_path, missing):
     _, rows = calculated(tmp_path, facts=company(drop=(missing,)))
     assert rows[Metric.DEBT_EQUITY].value is None
 
 
-@pending("F1")
 def test_ifrs_bonds_and_loans_add_up():
     day = date(2025, 12, 31)
     available = datetime(2026, 3, 1, tzinfo=timezone.utc)
@@ -65,7 +62,6 @@ def test_ifrs_bonds_and_loans_add_up():
     assert calculator.debt().value == 45000
 
 
-@pending("F1")
 def test_derived_ebit_subtracts_finance_income(tmp_path):
     pretax = "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
     extra = {pretax: 13_000_000, "InvestmentIncomeInterest": 5_000_000}

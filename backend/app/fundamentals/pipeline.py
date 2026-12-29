@@ -246,6 +246,17 @@ def issuer_fundamentals(issuer: Issuer, sources: FreeSources, position_ids: tupl
             inputs = replace(inputs, quote=quote, sources=inputs.sources + extra)
         except SourceError as error:
             inputs = replace(inputs, quote_problem=str(error))
+        if inputs.quote and issuer.us_symbol:
+            source_id = f"alphavantage:splits:{issuer.us_symbol}"
+            try:
+                splits, capture = sources.splits(issuer.us_symbol)
+                record = SourceRecord(source_id=source_id, label="Alpha Vantage · desdoblamientos",
+                                      url=ALPHA_VANTAGE_DOCS, sha256=capture.digest,
+                                      available_at=capture.retrieved_at, retrieved_at=capture.retrieved_at)
+                inputs = replace(inputs, splits=splits, splits_source_id=source_id,
+                                 sources=inputs.sources + (record,))
+            except SourceError:
+                pass  # La nota «desdoblamientos sin comprobar» acompaña a los indicadores afectados.
         if domestic and issuer.us_symbol:
             source_id = f"alphavantage:estimates:{issuer.us_symbol}"
             try:
