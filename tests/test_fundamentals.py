@@ -116,6 +116,7 @@ class FakeWeb:
             {"date": "2026-09-30", "horizon": "fiscal quarter", "eps_estimate_average": "0.20"},
             {"date": "2025-12-31", "horizon": "fiscal year", "eps_estimate_average": "0.75"},
         ]}
+        self.splits = {"symbol": "VEGA", "data": []}
         self.daily = {"Time Series (Daily)": {"2026-07-20": {"4. close": "99"}, "2026-07-17": {"4. close": "12.50"}}}
 
     def __call__(self, request, timeout):
@@ -130,7 +131,8 @@ class FakeWeb:
             return Response(json.dumps(self.esef if url.path == "/api/filings" else self.report).encode())
         assert url.hostname == "www.alphavantage.co"
         function = parse_qs(url.query)["function"][0]
-        return Response(json.dumps(self.estimates if function == "EARNINGS_ESTIMATES" else self.daily).encode())
+        payload = {"EARNINGS_ESTIMATES": self.estimates, "SPLITS": self.splits}.get(function, self.daily)
+        return Response(json.dumps(payload).encode())
 
 
 def make_sources(path, facts=None, web=None, edgar=None, key="clave-de-prueba", clock=lambda: NOW, fx=None):
