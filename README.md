@@ -120,15 +120,25 @@ El análisis multiactivo usa [`PortfolioAnalysisView v1`](docs/cartera/CONTRATO_
 
 La consulta está desactivada por defecto. Para activarla, configura el entorno del worker:
 
-- `ENABLE_LIVE_FUNDAMENTALS=1` permite consultar OpenFIGI, GLEIF, filings.xbrl.org, Alpha Vantage y el BCE. Se envían ISIN y símbolos, nunca cantidades ni importes.
+- `ENABLE_LIVE_FUNDAMENTALS=1` permite consultar OpenFIGI, GLEIF, filings.xbrl.org, Alpha Vantage y el BCE. Se envían ISIN, símbolos y el LEI o CIK del emisor, nunca cantidades ni importes.
 - `ENABLE_LIVE_EDGAR=1` y `EDGAR_CONTACT` permiten leer las cuentas de la SEC, que exige un contacto.
-- `ALPHA_VANTAGE_API_KEY` aporta el consenso de BPA. La [clave gratuita](https://www.alphavantage.co/support/#api-key) admite 25 peticiones al día. Sin ella faltan `forward_pe` y `peg_ratio`.
+- `ALPHA_VANTAGE_API_KEY` aporta el consenso de BPA. La [clave gratuita](https://www.alphavantage.co/support/#api-key) admite 25 peticiones al día. Sin ella faltan `forward_pe` y `peg_ratio` y no se comprueban los desdoblamientos.
 
 Con ese entorno también se puede consultar un ISIN sin cartera. `--json` muestra el lote, la traza y las capturas:
 
 ```bash
 python -m app.fundamentals US5949181045
 ```
+
+Cada indicador vacío lleva un estado (no aplica, no publicado, no localizado, fuente no disponible o pendiente de fuente), y cada acción, un nivel de 1 a 3 según su índice y lo que quede sin resolver.
+
+Para medir la cobertura de una lista de emisores (columna `isin`, `cik` o `lei`):
+
+```bash
+python -m app.fundamentals.coverage lista.csv --out estados.csv
+```
+
+`--assume-price 100` sustituye el precio para medir solo la presencia de datos.
 
 [Fórmulas, fuentes, verificación y límites](docs/fundamentales/PLAN_Y_DEFINICIONES.md).
 

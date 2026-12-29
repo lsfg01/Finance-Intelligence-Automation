@@ -8,6 +8,7 @@
 - Las fuentes se consultan en cascada. La fuente oficial va primero y la siguiente solo entra si la anterior no resuelve: SEC EDGAR y después filings.xbrl.org.
 - Los desdoblamientos se leen de Alpha Vantage (`SPLITS`, clave gratuita).
 - La conversión de divisa usa cualquier serie diaria del BCE, cruzando por el euro.
+- El consenso de Alpha Vantage se reutiliza siete días. Business Quant no se integra hasta probarlo con una clave propia.
 - La deuda NIIF incluye los pasivos por arrendamiento etiquetados.
 - «No publicado» cuenta como resuelto solo si figura en la tabla revisada a mano.
 

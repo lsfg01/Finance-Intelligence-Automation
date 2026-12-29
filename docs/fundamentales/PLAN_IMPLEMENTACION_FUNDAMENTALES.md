@@ -1,7 +1,7 @@
 # Fundamentales de emisores · Plan de implementación
 
 **Fecha:** 29 de diciembre de 2026\
-**Estado:** propuesta para revisión del equipo, sin implementar\
+**Estado:** F0–F5 aplicadas el 29 de diciembre de 2026 y F6 parcial, sin subir. Lo pendiente está en [Plan y definiciones](PLAN_Y_DEFINICIONES.md)\
 **Base:** rama `feature/fundamentales-cartera`, commit `26509e0` (local, sin subir)\
 **Evidencia:** [informe de investigación](https://claude.ai/artifact/Uw8eqvbpP1Dz8a25kTUn9c) y `fundamentales_datos.xlsx`
 
