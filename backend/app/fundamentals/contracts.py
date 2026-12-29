@@ -89,7 +89,7 @@ class IssuerIdentity(DomainModel):
 
     company_id: NonEmpty
     name: NonEmpty
-    method: Literal["isin", "ticker_exchange"]
+    method: Literal["isin", "ticker_exchange", "listing_table"]
     isin: str | None = None
     ticker: str | None = None
     share_class_figi: str | None = None

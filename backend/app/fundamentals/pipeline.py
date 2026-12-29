@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import date, datetime
+from decimal import Decimal
 from hashlib import sha256
 import re
 
@@ -17,15 +18,24 @@ from .contracts import (
     TraceInput,
 )
 from .facts import Accounts, AccountsError, check_age, esef_accounts, sec_accounts
+from .listings import find_isin
 from .formulas import DEFINITIONS_VERSION, Inputs, Quote, calculate
 from .sources import ESEF_URL, FreeSources, SourceError
 
 
-EQUITY_TYPES = {"Common Stock", "REIT"}
+EQUITY_TYPES = {"Common Stock", "REIT", "Preference"}
 RECEIPT = "Depositary Receipt"
 PRICE_TYPES = {PriceType.EOD_CLOSE, PriceType.LAST, PriceType.IMPORTED}
-# Proveedores de pago excluidos del cálculo, aunque su precio figure en la valoración.
-EXCLUDED_PRICE_PROVIDERS = {"eodhd"}
+# Acciones por certificado, comprobadas en la portada o las definiciones del 20-F presentado en 2026.
+RECEIPT_RATIOS = {
+    "0001000184": Decimal(1),   # SAP
+    "0001046179": Decimal(5),   # TSMC
+    "0001577552": Decimal(8),   # Alibaba
+    "0001094517": Decimal(10),  # Toyota
+    "0000353278": Decimal(1),   # Novo Nordisk
+}
+# Emisores que cambiaron de CIK y cuyas cuentas siguen en el anterior.
+SUCCESSIONS = {"0002115436": "0000034088"}  # ExxonMobil Holdings
 ALPHA_VANTAGE_DOCS = "https://www.alphavantage.co/documentation/"
 
 
@@ -54,6 +64,7 @@ class Issuer:
     share: ShareReference
     us_symbol: str | None
     accounts_problem: str | None = None
+    preference: bool = False
 
 
 def valid_isin(value: str | None) -> bool:
@@ -75,8 +86,13 @@ def _sec_symbol(ticker: str) -> str:
 
 def resolve(share: ShareReference, sources: FreeSources) -> Issuer:
     """ISIN o ticker con plaza → clase de acción → CIK o LEI. Una coincidencia múltiple se rechaza."""
+    listed = None
+    if not share.isin and share.ticker and share.exchange and market(share.exchange) not in SEC_MARKETS:
+        listed = find_isin(share.ticker, share.exchange)
+    if listed:
+        share = replace(share, isin=listed)
     if valid_isin(share.isin):
-        method = "isin"
+        method = "listing_table" if listed else "isin"
         jobs = [{"idType": "ID_ISIN", "idValue": share.isin, "exchCode": "US"},
                 {"idType": "ID_ISIN", "idValue": share.isin}]
     elif share.isin:
@@ -85,7 +101,7 @@ def resolve(share: ShareReference, sources: FreeSources) -> Issuer:
         method = "ticker_exchange"
         jobs = [{"idType": "TICKER", "idValue": _figi_symbol(share.ticker), "exchCode": "US"}]
     else:
-        raise Unresolved("Falta el ISIN y el símbolo no corresponde a una plaza de EE. UU.")
+        raise Unresolved("Falta el ISIN y el símbolo y la plaza no identifican un único valor")
     responses = [[row for row in item.get("data", ()) if isinstance(row, dict)] for item in sources.figi(jobs)]
     rows = responses[0] or responses[-1]
     if not rows:
@@ -104,7 +120,15 @@ def resolve(share: ShareReference, sources: FreeSources) -> Issuer:
         isin=share.isin, ticker=symbol or rows[0].get("ticker"), share_class_figi=next(iter(classes), None),
         depositary_receipt=receipt,
     )
-    problem = None
+    preference = kinds == {"Preference"}
+    problem = registered = None
+    if method != "ticker_exchange":
+        try:
+            registered = sources.lei(share.isin)
+        except SourceError as error:
+            problem = str(error)
+    if registered:
+        identity = identity.model_copy(update={"lei": registered[0]})
     if symbol:
         try:
             directory = SecDirectory.parse(sources.sec_directory())
@@ -119,43 +143,75 @@ def resolve(share: ShareReference, sources: FreeSources) -> Issuer:
                     return Issuer(identity.model_copy(update={
                         "company_id": share.issuer_id or EDGAR_ISSUERS.get(cik, f"sec:{cik}"), "cik": cik,
                         "name": found[0].name,
-                    }), share, symbol)
+                    }), share, symbol, preference=preference)
                 problem = "SEC EDGAR no confirma el símbolo del emisor"
         except (EdgarError, SourceError, ValueError, KeyError, TypeError) as error:
             problem = str(error) if isinstance(error, OSError) else "Directorio de SEC EDGAR inválido"
     if method == "ticker_exchange":
         raise Unresolved(problem or "El símbolo no figura en el directorio de SEC EDGAR")
-    registered = sources.lei(share.isin)
     if registered is None:
         raise Unresolved("; ".join(filter(None, (problem, "GLEIF no asocia el ISIN a un único emisor"))))
     lei, name = registered
     return Issuer(identity.model_copy(update={
-        "company_id": share.issuer_id or f"lei:{lei}", "lei": lei, "name": name,
-    }), share, symbol, problem)
+        "company_id": share.issuer_id or f"lei:{lei}", "name": name,
+    }), share, symbol, problem, preference)
 
 
-def _accounts(issuer: Issuer, sources: FreeSources, cutoff: datetime,
-              ) -> tuple[Accounts | None, str | None, tuple[SourceRecord, ...], str | None]:
-    """Cuentas, motivo de ausencia, capturas (la primera es la de las cuentas) y sector."""
+Found = tuple[Accounts | None, str | None, tuple[SourceRecord, ...], str | None]
+
+
+def _accounts(issuer: Issuer, sources: FreeSources, cutoff: datetime) -> Found:
+    """Cuentas, motivo de ausencia, capturas (la primera es la de las cuentas) y sector.
+
+    Cascada: SEC EDGAR, el registro anterior del emisor y, por último, filings.xbrl.org.
+    """
     identity = issuer.identity
-    if identity.cik:
-        url = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{identity.cik}.json"
-        capture = sources.sec_facts(identity.cik)
-        submissions = sources.sec_submissions(identity.cik)
-
-        def record(filing: str, available: datetime | None) -> SourceRecord:
-            return SourceRecord(source_id=f"sec:{filing}", label=f"SEC EDGAR XBRL {filing}", url=url,
-                                sha256=capture.digest, available_at=available, retrieved_at=capture.retrieved_at)
-
-        sector = submissions.get("sicDescription") or None
+    if not identity.cik:
+        return _esef(issuer, sources, cutoff)
+    result = failure = None
+    for cik in filter(None, (identity.cik, SUCCESSIONS.get(identity.cik))):
         try:
-            accounts = sec_accounts(capture.json(), submissions, cutoff)
-        except AccountsError as error:
-            return None, str(error), (record(f"CIK{identity.cik}", None),), sector
-        filings = {accounts.filing: accounts.available_at}
-        for facts in accounts.share_facts.values():
-            filings.update({fact.filing: fact.available_at for fact in facts if fact.end >= accounts.year_end})
-        return accounts, None, tuple(record(key, value) for key, value in filings.items()), sector
+            found = _sec(cik, sources, cutoff)
+        except (EdgarError, SourceError) as error:
+            failure = error
+            continue
+        if found[0]:
+            return found
+        result = result or found
+    if identity.lei:
+        try:
+            found = _esef(issuer, sources, cutoff)
+            if found[0]:
+                return found
+        except (EdgarError, SourceError) as error:
+            failure = failure or error
+    if result:
+        return result
+    raise failure
+
+
+def _sec(cik: str, sources: FreeSources, cutoff: datetime) -> Found:
+    url = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
+    capture = sources.sec_facts(cik)
+    submissions = sources.sec_submissions(cik)
+
+    def record(filing: str, available: datetime | None) -> SourceRecord:
+        return SourceRecord(source_id=f"sec:{filing}", label=f"SEC EDGAR XBRL {filing}", url=url,
+                            sha256=capture.digest, available_at=available, retrieved_at=capture.retrieved_at)
+
+    sector = submissions.get("sicDescription") or None
+    try:
+        accounts = sec_accounts(capture.json(), submissions, cutoff)
+    except AccountsError as error:
+        return None, str(error), (record(f"CIK{cik}", None),), sector
+    filings = {accounts.filing: accounts.available_at}
+    for facts in accounts.share_facts.values():
+        filings.update({fact.filing: fact.available_at for fact in facts if fact.end >= accounts.year_end})
+    return accounts, None, tuple(record(key, value) for key, value in filings.items()), sector
+
+
+def _esef(issuer: Issuer, sources: FreeSources, cutoff: datetime) -> Found:
+    identity = issuer.identity
     filing = sources.esef_filing(identity.lei, cutoff)
     if filing is None:
         reason = "Sin cuentas anuales XBRL gratuitas en SEC EDGAR ni en filings.xbrl.org"
@@ -172,7 +228,10 @@ def _accounts(issuer: Issuer, sources: FreeSources, cutoff: datetime,
             source_id=f"esef:{filing.filing_id}", label=f"ESEF {filing.filing_id}", url=filing.url,
             available_at=filing.available_at, retrieved_at=cutoff),), None
     capture = sources.esef_facts(filing)
-    record = SourceRecord(source_id=f"esef:{filing.filing_id}", label=f"ESEF {filing.filing_id}", url=filing.url,
+    label = f"ESEF {filing.filing_id}"
+    if filing.newer_without_json:
+        label += f" (hay un cierre posterior, {filing.newer_without_json}, sin datos legibles)"
+    record = SourceRecord(source_id=f"esef:{filing.filing_id}", label=label, url=filing.url,
                           sha256=capture.digest, available_at=filing.available_at, retrieved_at=capture.retrieved_at)
     try:
         accounts = esef_accounts(capture.json(), filing.filing_id, filing.year_end, filing.available_at, cutoff)
@@ -186,8 +245,7 @@ def _day(value: date | datetime) -> date:
 
 
 def _usable(price: MarketObservation | None) -> bool:
-    return (price is not None and not price.is_simulated and price.price_type in PRICE_TYPES
-            and price.provider.casefold() not in EXCLUDED_PRICE_PROVIDERS)
+    return price is not None and not price.is_simulated and price.price_type in PRICE_TYPES
 
 
 def _quote(issuer: Issuer, currency: str, us_domestic: bool, sources: FreeSources, today: date,
@@ -206,17 +264,23 @@ def _quote(issuer: Issuer, currency: str, us_domestic: bool, sources: FreeSource
     else:
         raise SourceError("La valoración no aporta un precio de una fuente admitida", "not_found")
     inputs = (TraceInput(concept="price", value=value, unit=f"{unit}/share", end=day, source_id=record.source_id),)
-    if unit == currency:
-        return Quote(value, currency, day, inputs), (record,)
-    if {unit, currency} != {"EUR", "USD"}:
-        raise SourceError(f"Sin conversión gratuita de {unit} a {currency} en el adaptador del BCE", "not_found")
-    rate = sources.euro_dollar(day)
-    fx = SourceRecord(source_id=f"fx:{rate.observation_id}", label="BCE · EUR/USD", url=rate.source,
-                      available_at=rate.retrieved_at, retrieved_at=rate.retrieved_at)
-    converted = value * rate.rate if unit == "EUR" else value / rate.rate
-    inputs += (TraceInput(concept="USD por EUR", value=rate.rate, unit="USD/EUR", end=rate.as_of,
-                          source_id=fx.source_id),)
-    return Quote(converted, currency, day, inputs), (record, fx)
+    if unit in {"GBX", "GBp"}:
+        unit, value = "GBP", value / 100
+        inputs += (TraceInput(concept="peniques por libra", value=Decimal(100), unit="GBX/GBP", end=day,
+                              source_id=record.source_id),)
+    records = [record]
+    # Se cruza por el euro: primero de la divisa del precio a euros y después a la de las cuentas.
+    for code, to_euro in ((unit, True), (currency, False)) if unit != currency else ():
+        if code == "EUR":
+            continue
+        rate = sources.euro_rate(code, day)
+        fx = SourceRecord(source_id=f"fx:{rate.observation_id}", label=f"BCE · EUR/{code}", url=rate.source,
+                          available_at=rate.retrieved_at, retrieved_at=rate.retrieved_at)
+        value = value / rate.rate if to_euro else value * rate.rate
+        inputs += (TraceInput(concept=f"{code} por EUR", value=rate.rate, unit=f"{code}/EUR", end=rate.as_of,
+                              source_id=fx.source_id),)
+        records.append(fx)
+    return Quote(value, currency, day, inputs), tuple(records)
 
 
 def _sic(identity: IssuerIdentity, sources: FreeSources) -> str | None:
@@ -246,7 +310,12 @@ def issuer_fundamentals(issuer: Issuer, sources: FreeSources, position_ids: tupl
     inputs = Inputs(company_id=identity.company_id, accounts=accounts, accounts_source=records[0], sources=records,
                     sector=sector, accounts_problem=problem, accounts_status=accounts_status,
                     cik=identity.cik, sic=_sic(identity, sources) if accounts else None)
-    if accounts and identity.depositary_receipt:
+    ratio = RECEIPT_RATIOS.get(identity.cik) if identity.depositary_receipt else None
+    if issuer.preference:
+        inputs = replace(inputs, share_note="Precio de la preferente aplicado a todas las acciones")
+    if ratio:
+        inputs = replace(inputs, receipt_ratio=ratio)
+    if accounts and identity.depositary_receipt and not ratio:
         reason = "Certificado de depósito: las fuentes gratuitas no publican cuántas acciones representa"
         inputs = replace(inputs, quote_problem=reason, estimates_problem=reason)
     elif accounts:
@@ -267,7 +336,7 @@ def issuer_fundamentals(issuer: Issuer, sources: FreeSources, position_ids: tupl
                                  sources=inputs.sources + (record,))
             except SourceError:
                 pass  # La nota «desdoblamientos sin comprobar» acompaña a los indicadores afectados.
-        if domestic and issuer.us_symbol:
+        if domestic and issuer.us_symbol and not ratio:
             source_id = f"alphavantage:estimates:{issuer.us_symbol}"
             try:
                 estimates, capture = sources.estimates(issuer.us_symbol, source_id)

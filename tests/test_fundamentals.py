@@ -356,14 +356,14 @@ def test_depositary_receipt_leaves_price_metrics_missing(tmp_path):
     assert rows[Metric.NET_MARGIN].value == Decimal("4.375")
 
 
-def test_snapshot_price_is_used_unless_paid_or_simulated(tmp_path):
+def test_snapshot_price_is_used_unless_simulated(tmp_path):
     def cap(name, observation):
         sources = make_sources(tmp_path / name)
         result = issuer_fundamentals(resolve(ShareReference(label="V", isin=ISIN, price=observation), sources), sources)
         return result.batch.observations[0]
 
     assert cap("a", price()).value == 100_000_000 and "investing.com" in cap("a", price()).source
-    for name, observation in (("b", price(provider="EODHD")), ("c", price(is_simulated=True))):
+    for name, observation in (("c", price(is_simulated=True)),):
         row = cap(name, observation)
         assert row.value == 125_000_000 and "Alpha Vantage" in row.source
 

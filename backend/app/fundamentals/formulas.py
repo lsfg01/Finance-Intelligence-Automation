@@ -9,7 +9,7 @@ from .contracts import IncomingIndicator, Metric, MetricTrace, SourceRecord, Tra
 from .facts import Accounts, AccountsError, Fact
 
 
-DEFINITIONS_VERSION = "fundamentals-3"
+DEFINITIONS_VERSION = "fundamentals-4"
 RATIO_STEP = Decimal("0.000001")
 AMOUNT_STEP = Decimal("0.01")
 # Fuera de este margen, el BPA del ejercicio y el precio pueden referirse a acciones distintas.
@@ -32,7 +32,7 @@ CONCEPTS = {
         "da_impairment": (),
         "depreciation": ("Depreciation",),
         "amortization": ("AmortizationOfIntangibleAssets",),
-        "net_income": ("NetIncomeLoss", "ProfitLoss"),
+        "net_income": ("NetIncomeLoss", "ProfitLoss", "NetIncomeLossAvailableToCommonStockholdersBasic"),
         "eps": ("EarningsPerShareDiluted", "EarningsPerShareBasicAndDiluted"),
         "eps_continuing": ("IncomeLossFromContinuingOperationsPerDilutedShare",),
         "diluted_shares": ("WeightedAverageNumberOfDilutedSharesOutstanding",
@@ -182,6 +182,9 @@ class Inputs:
     estimates_status: str = "source_pending"
     sic: str | None = None
     cik: str | None = None
+    # Acciones ordinarias que representa cada título cuyo precio se usa.
+    receipt_ratio: Decimal = Decimal(1)
+    share_note: str | None = None
 
 
 @dataclass(frozen=True)
@@ -356,6 +359,14 @@ class Calculator:
         return Term(self.data.quote.value, self.data.quote.inputs)
 
     def shares(self) -> Term:
+        """Títulos de la clase cotizada que representa la posición."""
+        count = self._ordinary_shares()
+        if self.data.receipt_ratio != 1:
+            count = Term(count.value / self.data.receipt_ratio, count.inputs,
+                         count.notes + (f"Cada certificado representa {self.data.receipt_ratio} acciones",))
+        return count.noted(self.data.share_note) if self.data.share_note else count
+
+    def _ordinary_shares(self) -> Term:
         accounts = self.accounts
         concepts = CONCEPTS[accounts.taxonomy]
         fact = accounts.latest_shares("EntityCommonStockSharesOutstanding")
@@ -410,7 +421,7 @@ class Calculator:
             return
         if average and average.value > 0:
             expected = average.value * self.split_factor(self.accounts.available_at.date()).value
-            if not SPLIT_RANGE[0] <= current.value / expected <= SPLIT_RANGE[1]:
+            if not SPLIT_RANGE[0] <= current.value * self.data.receipt_ratio / expected <= SPLIT_RANGE[1]:
                 raise Missing("El número de acciones cambió tras el cierre: posible desdoblamiento sin reflejar en el BPA")
 
     def estimates(self) -> tuple[Term, Term | None, date, date | None]:
@@ -467,7 +478,10 @@ class Calculator:
     def historical_pe(self) -> Term:
         self.comparable_share()
         factor = self.split_factor(self.accounts.available_at.date())
-        return (self.price() * factor).over(self.eps(), "el BPA diluido", "not_applicable")
+        eps = self.eps()
+        if self.data.receipt_ratio != 1:
+            eps = Term(eps.value * self.data.receipt_ratio, eps.inputs, eps.notes)
+        return (self.price() * factor).over(eps, "el BPA diluido", "not_applicable")
 
     def forward_pe(self) -> Term:
         price = self.price()

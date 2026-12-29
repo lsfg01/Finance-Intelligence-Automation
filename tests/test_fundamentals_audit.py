@@ -89,7 +89,6 @@ def test_every_empty_indicator_has_a_status_and_banks_are_not_failures(tmp_path)
 
 # F3 · Fuentes e identidad
 
-@pending("F3")
 def test_sec_issuer_without_accounts_falls_back_to_esef(tmp_path):
     lei = "5QK37QC7NWOJ8D7WVQ45"
     web = FakeWeb()
@@ -105,27 +104,23 @@ def test_sec_issuer_without_accounts_falls_back_to_esef(tmp_path):
     assert result.sources[0].source_id.startswith("esef:")
 
 
-@pending("F3")
 def test_successor_cik_reads_the_previous_registrant():
     from app.fundamentals.pipeline import SUCCESSIONS
     assert SUCCESSIONS["0002115436"] == "0000034088"
 
 
-@pending("F3")
 def test_profit_tagged_as_available_to_common_sets_the_year():
     facts = company(drop=("NetIncomeLoss",))
     facts["facts"]["us-gaap"]["NetIncomeLossAvailableToCommonStockholdersBasic"] = {"units": {"USD": [fact(1)]}}
     assert sec_accounts(facts, SUBMISSIONS, NOW).year_end == date(2025, 12, 31)
 
 
-@pending("F3")
 def test_listing_without_isin_resolves_by_symbol_and_venue():
     from app.fundamentals.listings import find_isin
     assert find_isin("BBVA", "BME") == "ES0113211835"
     assert find_isin("SAP", "Xetra") == "DE0007164600"
 
 
-@pending("F3")
 def test_saved_eodhd_price_is_admitted(tmp_path):
     sources = make_sources(tmp_path / "f.sqlite3")
     result = issuer_fundamentals(resolve(ShareReference(label="V", isin=ISIN, price=price(provider="EODHD")),
@@ -133,7 +128,6 @@ def test_saved_eodhd_price_is_admitted(tmp_path):
     assert "EODHD" in result.batch.observations[0].source
 
 
-@pending("F3")
 def test_price_in_another_currency_and_pence_is_converted(tmp_path):
     from app.portfolio.models import FXObservation
 
@@ -153,14 +147,12 @@ def test_price_in_another_currency_and_pence_is_converted(tmp_path):
         assert result.batch.observations[0].value == 120_000_000
 
 
-@pending("F3")
 def test_preference_shares_are_shares(tmp_path):
     web = FakeWeb()
     web.figi = [{"data": [figi_row("Preference")]}] * 2
     assert resolve(ShareReference(label="V", isin=ISIN), make_sources(tmp_path / "f.sqlite3", web=web))
 
 
-@pending("F3")
 def test_reviewed_receipts_use_their_share_ratio(tmp_path, monkeypatch):
     from app.fundamentals import pipeline
     monkeypatch.setitem(pipeline.RECEIPT_RATIOS, CIK, Decimal(2))
@@ -170,7 +162,6 @@ def test_reviewed_receipts_use_their_share_ratio(tmp_path, monkeypatch):
     assert rows[Metric.MARKET_CAP].value == 62_500_000
 
 
-@pending("F3")
 def test_esef_report_is_kept_and_a_newer_one_without_json_is_flagged(tmp_path):
     from app.fundamentals.sources import CaptureStore
     store = CaptureStore(tmp_path / "f.sqlite3")

@@ -12,7 +12,8 @@ PERIODIC_FORMS = ANNUAL_FORMS | {"10-Q", "10-Q/A"}
 YEAR_DAYS = range(350, 381)
 # Doce meses de ejercicio siguiente más seis de margen para presentar las cuentas.
 MAX_ACCOUNTS_AGE = timedelta(days=550)
-PROFIT_CONCEPTS = ("NetIncomeLoss", "ProfitLoss", "ProfitLossAttributableToOwnersOfParent")
+PROFIT_CONCEPTS = ("NetIncomeLoss", "ProfitLoss", "ProfitLossAttributableToOwnersOfParent",
+                   "NetIncomeLossAvailableToCommonStockholdersBasic")
 
 
 class AccountsError(ValueError):

@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from contextlib import closing
 from csv import Error as CSVError
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from hashlib import sha256
@@ -84,7 +84,7 @@ class CaptureStore:
             Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         return sqlite3.connect(self.path, timeout=15)
 
-    def recent(self, request: str, now: datetime) -> Capture | None:
+    def recent(self, request: str, now: datetime, ttl: timedelta | None = CAPTURE_TTL) -> Capture | None:
         with closing(self._connect()) as conn:
             row = conn.execute("""
                 SELECT c.retrieved_at, c.digest, p.body FROM fundamental_captures c
@@ -94,7 +94,7 @@ class CaptureStore:
         if row is None:
             return None
         retrieved = datetime.fromisoformat(row[0])
-        if not timedelta(0) <= now - retrieved < CAPTURE_TTL:
+        if now < retrieved or (ttl is not None and now - retrieved >= ttl):
             return None
         return Capture(zlib.decompress(row[2]), row[1], retrieved)
 
@@ -122,6 +122,7 @@ class EsefFiling:
     url: str
     year_end: date
     available_at: datetime
+    newer_without_json: date | None = None
 
 
 class FreeSources:
@@ -168,8 +169,9 @@ class FreeSources:
                     raise SourceError(f"No se pudo conectar a {name}") from None
         raise AssertionError("Reintento fuera del límite")
 
-    def _capture(self, request: str, load: Callable[[], bytes], check: Callable[[Capture], object]) -> Capture:
-        if found := self.store.recent(request, self.clock()):
+    def _capture(self, request: str, load: Callable[[], bytes], check: Callable[[Capture], object],
+                 ttl: timedelta | None = CAPTURE_TTL) -> Capture:
+        if found := self.store.recent(request, self.clock(), ttl):
             return found
         body = load()
         # Una respuesta de error o de límite agotado se descarta antes de guardarla.
@@ -224,9 +226,11 @@ class FreeSources:
         def check(capture: Capture):
             try:
                 rows = [(row["attributes"], row["attributes"]["fxo_id"]) for row in capture.json()["data"]]
-                result = []
+                result, unreadable = [], []
                 for item, filing_id in rows:
                     path = item["json_url"]
+                    if not path:
+                        unreadable.append(date.fromisoformat(item["period_end"]))
                     if not path or not re.fullmatch(rf"/{lei}/[A-Za-z0-9._/-]+\.json", path) or ".." in path:
                         continue
                     published = item.get("published")
@@ -234,19 +238,21 @@ class FreeSources:
                                  datetime.fromisoformat(item["date_added"]).replace(tzinfo=timezone.utc))
                     result.append((EsefFiling(filing_id, ESEF_URL + path, date.fromisoformat(item["period_end"]),
                                               available), int(item.get("error_count") or 0)))
-                return result
+                return result, unreadable
             except (KeyError, TypeError, ValueError):
                 raise SourceError("filings.xbrl.org devolvió un índice inválido") from None
 
         query = urlencode({"filter[entity.identifier]": lei, "sort": "-period_end", "page[size]": 20})
-        rows = check(self._capture(f"esef:index:{lei}", lambda: self._read(
+        rows, unreadable = check(self._capture(f"esef:index:{lei}", lambda: self._read(
             f"{ESEF_URL}/api/filings?{query}", "filings.xbrl.org", timeout=30.0), check))
         rows = [row for row in rows if row[0].available_at <= cutoff]
         if not rows:
             return None
         # A igual cierre, primero la presentación con menos errores de validación y después el identificador menor.
         latest = max(row[0].year_end for row in rows)
-        return min((row for row in rows if row[0].year_end == latest), key=lambda row: (row[1], row[0].filing_id))[0]
+        found = min((row for row in rows if row[0].year_end == latest), key=lambda row: (row[1], row[0].filing_id))[0]
+        newer = max((day for day in unreadable if day > latest), default=None)
+        return replace(found, newer_without_json=newer)
 
     def esef_facts(self, filing: EsefFiling) -> Capture:
         def check(capture: Capture):
@@ -254,7 +260,9 @@ class FreeSources:
             if not isinstance(payload, dict) or not isinstance(payload.get("facts"), dict):
                 raise SourceError("filings.xbrl.org devolvió un informe inválido")
 
-        return self._capture(filing.url, lambda: self._read(filing.url, "filings.xbrl.org", timeout=60.0), check)
+        # Un informe presentado no cambia: se conserva sin caducidad.
+        return self._capture(filing.url, lambda: self._read(filing.url, "filings.xbrl.org", timeout=60.0), check,
+                             ttl=None)
 
     # Mercado
 
@@ -309,18 +317,20 @@ class FreeSources:
             raise SourceError("Alpha Vantage devolvió desdoblamientos inválidos")
         return rows, capture
 
-    def euro_dollar(self, day: date) -> FXObservation:
+    def euro_rate(self, currency: str, day: date) -> FXObservation:
+        """Unidades de la divisa por un euro, con la referencia diaria del BCE."""
         rate = None
         for _ in range(2):
             try:
-                rate = self.fx.get_rate("EUR", "USD", day)
+                rate = (self.fx.get_rate("EUR", "USD", day) if currency == "USD"
+                        else self.fx.get_euro_rate(currency, day))
                 break
             except HTTPError as error:
                 error.close()
             except (OSError, ValueError, HTTPException, CSVError):
                 continue
         if rate is None or (day - rate.as_of).days > 7:
-            raise SourceError("Sin tasa EUR/USD del BCE para la fecha del precio")
+            raise SourceError(f"Sin tasa EUR/{currency} del BCE para la fecha del precio")
         return rate
 
 
