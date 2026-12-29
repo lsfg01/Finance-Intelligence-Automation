@@ -338,7 +338,7 @@ def test_resolution_rejects_funds_ambiguity_and_bad_isins(tmp_path):
     with pytest.raises(Unresolved, match="dígito de control"):
         resolve(ShareReference(label="X", isin="US5949181046"), sources)
     with pytest.raises(Unresolved, match="Falta el ISIN"):
-        resolve(ShareReference(label="X", ticker="DE40", exchange="ETR"), sources)
+        resolve(ShareReference(label="X", ticker="DE40", exchange="Plaza desconocida"), sources)
     assert web.calls == []
     web.figi = [{"data": [figi_row("Mutual Fund")]}] * 2
     with pytest.raises(NotEquity):

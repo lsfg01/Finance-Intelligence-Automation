@@ -19,7 +19,7 @@ from .contracts import (
 )
 from .facts import Accounts, AccountsError, check_age, esef_accounts, sec_accounts
 from .levels import level
-from .listings import find_isin
+from .listings import find_isin, venue
 from .formulas import DEFINITIONS_VERSION, Inputs, Quote, calculate
 from .sources import ESEF_URL, FreeSources, SourceError
 
@@ -66,6 +66,8 @@ class Issuer:
     us_symbol: str | None
     accounts_problem: str | None = None
     preference: bool = False
+    # Una fuente de identidad no respondió: la ausencia de cuentas no es concluyente.
+    unavailable: bool = False
 
 
 def valid_isin(value: str | None) -> bool:
@@ -87,7 +89,7 @@ def _sec_symbol(ticker: str) -> str:
 
 def resolve(share: ShareReference, sources: FreeSources) -> Issuer:
     """ISIN o ticker con plaza → clase de acción → CIK o LEI. Una coincidencia múltiple se rechaza."""
-    listed = None
+    listed, foreign = None, False
     if not share.isin and share.ticker and share.exchange and market(share.exchange) not in SEC_MARKETS:
         listed = find_isin(share.ticker, share.exchange)
     if listed:
@@ -101,6 +103,14 @@ def resolve(share: ShareReference, sources: FreeSources) -> Issuer:
     elif share.ticker and share.exchange and market(share.exchange) in SEC_MARKETS:
         method = "ticker_exchange"
         jobs = [{"idType": "TICKER", "idValue": _figi_symbol(share.ticker), "exchCode": "US"}]
+    elif share.ticker and share.exchange and (mic := venue(share.exchange)):
+        # Plaza extranjera fuera de la tabla: la clase de acción lleva a su símbolo en EE. UU.
+        method, foreign = "ticker_exchange", True
+        rows = sources.figi([{"idType": "TICKER", "idValue": _figi_symbol(share.ticker), "micCode": mic}])[0]
+        found = {row.get("shareClassFIGI") for row in rows.get("data", ()) if isinstance(row, dict)}
+        if len(found) != 1 or None in found:
+            raise Unresolved("Falta el ISIN y el símbolo y la plaza no identifican un único valor")
+        jobs = [{"idType": "ID_BB_GLOBAL_SHARE_CLASS_LEVEL", "idValue": found.pop(), "exchCode": "US"}]
     else:
         raise Unresolved("Falta el ISIN y el símbolo y la plaza no identifican un único valor")
     responses = [[row for row in item.get("data", ()) if isinstance(row, dict)] for item in sources.figi(jobs)]
@@ -123,18 +133,19 @@ def resolve(share: ShareReference, sources: FreeSources) -> Issuer:
     )
     preference = kinds == {"Preference"}
     problem = registered = None
+    down = False
     if method != "ticker_exchange":
         try:
             registered = sources.lei(share.isin)
         except SourceError as error:
-            problem = str(error)
+            problem, down = str(error), True
     if registered:
         identity = identity.model_copy(update={"lei": registered[0]})
     if symbol:
         try:
             directory = SecDirectory.parse(sources.sec_directory())
             found = directory.tickers.get(symbol, ())
-            if method == "ticker_exchange":
+            if method == "ticker_exchange" and not foreign:
                 found = [row for row in found if row.exchange == market(share.exchange)]
             ciks = {row.cik for row in found}
             if len(ciks) == 1:
@@ -144,10 +155,11 @@ def resolve(share: ShareReference, sources: FreeSources) -> Issuer:
                     return Issuer(identity.model_copy(update={
                         "company_id": share.issuer_id or EDGAR_ISSUERS.get(cik, f"sec:{cik}"), "cik": cik,
                         "name": found[0].name,
-                    }), share, symbol, preference=preference)
+                    }), share, symbol, problem, preference, down)
                 problem = "SEC EDGAR no confirma el símbolo del emisor"
         except (EdgarError, SourceError, ValueError, KeyError, TypeError) as error:
             problem = str(error) if isinstance(error, OSError) else "Directorio de SEC EDGAR inválido"
+            down = True
     if method == "ticker_exchange":
         raise Unresolved(problem or "El símbolo no figura en el directorio de SEC EDGAR")
     if registered is None:
@@ -155,7 +167,7 @@ def resolve(share: ShareReference, sources: FreeSources) -> Issuer:
     lei, name = registered
     return Issuer(identity.model_copy(update={
         "company_id": share.issuer_id or f"lei:{lei}", "name": name,
-    }), share, symbol, problem, preference)
+    }), share, symbol, problem, preference, down)
 
 
 Found = tuple[Accounts | None, str | None, tuple[SourceRecord, ...], str | None]
@@ -185,10 +197,12 @@ def _accounts(issuer: Issuer, sources: FreeSources, cutoff: datetime) -> Found:
             if found[0]:
                 return found
         except (EdgarError, SourceError) as error:
-            failure = failure or error
-    if result:
-        return result
-    raise failure
+            # Sin la segunda fuente no se sabe si el emisor tiene cuentas.
+            reason = f"{result[1]}. {error}" if result else str(failure or error)
+            raise SourceError(reason) from None
+    if failure or not result:
+        raise failure
+    return result
 
 
 def _sec(cik: str, sources: FreeSources, cutoff: datetime) -> Found:
@@ -307,8 +321,13 @@ def issuer_fundamentals(issuer: Issuer, sources: FreeSources, position_ids: tupl
                                 url=ESEF_URL if identity.lei else "https://data.sec.gov", retrieved_at=started),)
     except (KeyError, TypeError, ValueError, AttributeError):
         accounts, problem = None, "La fuente devolvió cuentas con un formato inesperado"
+        accounts_status = "source_unavailable"
         records = (SourceRecord(source_id=f"accounts:{identity.company_id}", label="Cuentas anuales ilegibles",
                                 url=ESEF_URL if identity.lei else "https://data.sec.gov", retrieved_at=started),)
+    if accounts is None and issuer.unavailable:
+        accounts_status = "source_unavailable"
+        if issuer.accounts_problem not in problem:
+            problem = f"{problem}. {issuer.accounts_problem}"
     inputs = Inputs(company_id=identity.company_id, accounts=accounts, accounts_source=records[0], sources=records,
                     sector=sector, accounts_problem=problem, accounts_status=accounts_status,
                     cik=identity.cik, sic=_sic(identity, sources) if accounts else None)
@@ -428,8 +447,8 @@ def portfolio_fundamentals(
         issuers.setdefault(issuer.identity.company_id, []).append(issuer)
     results = []
     for group in issuers.values():
-        # Una empresa tiene un solo lote. El precio sale de la primera acción y, en su defecto, del certificado.
-        chosen = min(group, key=lambda issuer: issuer.identity.depositary_receipt)
+        # Una empresa tiene un solo lote. El precio sale de la acción ordinaria; después, preferente y certificado.
+        chosen = min(group, key=lambda issuer: (issuer.identity.depositary_receipt, issuer.preference))
         results.append(issuer_fundamentals(chosen, sources, tuple(item.share.position_id for item in group)))
     return PortfolioFundamentals(
         definitions_version=DEFINITIONS_VERSION, status="calculated", captured_at=(clock or sources.clock)(),

@@ -4,22 +4,25 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Context, Decimal, ROUND_HALF_EVEN, localcontext
 
-from .applicability import FINANCIAL_NOT_APPLICABLE, NOT_DISCLOSED, financial_kind
+from .applicability import FINANCIAL_NOT_APPLICABLE, NOT_CONSOLIDATED, NOT_DISCLOSED, financial_kind
 from .contracts import IncomingIndicator, Metric, MetricTrace, SourceRecord, TraceInput
 from .facts import Accounts, AccountsError, Fact
 
 
-DEFINITIONS_VERSION = "fundamentals-6"
+DEFINITIONS_VERSION = "fundamentals-7"
 RATIO_STEP = Decimal("0.000001")
 AMOUNT_STEP = Decimal("0.01")
 # Fuera de este margen, el BPA del ejercicio y el precio pueden referirse a acciones distintas.
 SPLIT_RANGE = (Decimal("0.67"), Decimal("1.5"))
+MAX_EPS_ROUNDING = Decimal("0.02")
 _CONTEXT = Context(prec=38, rounding=ROUND_HALF_EVEN)
 
 # Cada tupla es un orden de preferencia: se usa el primer concepto publicado en las cuentas del ejercicio.
 CONCEPTS = {
     "us-gaap": {
-        "revenue": ("Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "SalesRevenueNet",
+        # Los ingresos por contratos van al final: en eléctricas y financieras son solo una parte del total.
+        "revenue": ("Revenues", "RegulatedAndUnregulatedOperatingRevenue", "RevenuesNetOfInterestExpense",
+                    "RevenueFromContractWithCustomerExcludingAssessedTax", "SalesRevenueNet",
                     "RevenueFromContractWithCustomerIncludingAssessedTax"),
         "gross": ("GrossProfit",),
         "cost": ("CostOfRevenue", "CostOfGoodsAndServicesSold"),
@@ -53,6 +56,8 @@ CONCEPTS = {
                            "InvestmentIncomeNonoperating"),
         "net_interest": ("InterestIncomeExpenseNonoperatingNet", "InterestIncomeExpenseNet"),
         "debt_next_year": ("LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths",),
+        "common_profit": ("NetIncomeLossAvailableToCommonStockholdersBasic", "NetIncomeLoss"),
+        "bonds_total": (),
         "bonds_long": (),
         "bonds_current": (),
         "lease_total": (),
@@ -83,8 +88,8 @@ CONCEPTS = {
             "DepreciationAmortisationAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss",
             "AdjustmentsForDepreciationAndAmortisationExpenseAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss",
         ),
-        "depreciation": (),
-        "amortization": (),
+        "depreciation": ("DepreciationExpense", "AdjustmentsForDepreciationExpense"),
+        "amortization": ("AmortisationExpense", "AdjustmentsForAmortisationExpense"),
         "net_income": ("ProfitLossAttributableToOwnersOfParent", "ProfitLoss"),
         "eps": ("DilutedEarningsLossPerShare", "BasicAndDilutedEarningsLossPerShare"),
         "eps_continuing": ("DilutedEarningsLossPerShareFromContinuingOperations",),
@@ -99,6 +104,9 @@ CONCEPTS = {
         "finance_income": ("FinanceIncome",),
         "net_interest": (),
         "debt_next_year": (),
+        "common_profit": ("ProfitLossAttributableToOrdinaryEquityHoldersOfParentEntity",
+                          "ProfitLossAttributableToOwnersOfParent"),
+        "bonds_total": ("BondsIssued",),
         "bonds_long": ("NoncurrentPortionOfNoncurrentBondsIssued",),
         "bonds_current": ("CurrentBondsIssuedAndCurrentPortionOfNoncurrentBondsIssued",
                           "CurrentPortionOfNoncurrentBondsIssued"),
@@ -219,10 +227,16 @@ class Term:
     def __mul__(self, other: "Term") -> "Term":
         return self._with(other, self.value * other.value)
 
-    def over(self, other: "Term", name: str, status: str = "not_found") -> "Term":
+    def over(self, other: "Term", name: str) -> "Term":
         if other.value <= 0:
-            raise Missing(f"El múltiplo carece de sentido económico: {name} no es positivo", status)
+            raise Missing(f"El múltiplo carece de sentido económico: {name} no es positivo")
         return self._with(other, self.value / other.value)
+
+    def positive(self, name: str) -> "Term":
+        """Regla de situación: con este denominador el ratio no aplica, falte o no el numerador."""
+        if self.value <= 0:
+            raise Missing(f"El múltiplo carece de sentido económico: {name} no es positivo", "not_applicable")
+        return self
 
     def noted(self, note: str) -> "Term":
         return Term(self.value, self.inputs, self.notes + (note,))
@@ -249,9 +263,18 @@ class Calculator:
             source_id=self.data.accounts_source.source_id,
         ),))
 
+    def concepts(self, key: str) -> tuple[str, ...]:
+        """Etiquetas admitidas, por orden de preferencia, sin las que en este emisor no son del grupo."""
+        found = tuple(concept for concept in CONCEPTS[self.accounts.taxonomy][key]
+                      if (self.data.cik, concept) not in NOT_CONSOLIDATED)
+        if key == "revenue" and financial_kind(self.data.sic, self.accounts):
+            # En banca y seguros los contratos con clientes dejan fuera intereses y primas.
+            found = tuple(concept for concept in found if not concept.startswith("RevenueFromContract"))
+        return found
+
     def find(self, key: str, *, how: str = "year", unit: str | None = None) -> Term | None:
         accounts = self.accounts
-        for concept in CONCEPTS[accounts.taxonomy][key]:
+        for concept in self.concepts(key):
             if fact := getattr(accounts, how)(concept, unit or accounts.currency):
                 return self._term(fact)
         return None
@@ -265,7 +288,7 @@ class Calculator:
     def growth(self, key: str, name: str, unit: str | None = None) -> Term:
         accounts = self.accounts
         unit = unit or accounts.currency
-        for concept in CONCEPTS[accounts.taxonomy][key]:
+        for concept in self.concepts(key):
             current = accounts.year(concept, unit)
             if current:
                 prior = accounts.prior_year(concept, unit)
@@ -319,27 +342,53 @@ class Calculator:
 
     def debt(self) -> Term:
         """Préstamos, valores de deuda y, con NIIF, arrendamientos. Una deuda reconocida a medias no vale."""
-        if found := self.find("debt_total", how="instant"):
-            return self._leases(found)
-        long = self._joined(self.find("debt_long", how="instant"), self.find("bonds_long", how="instant"))
-        total = self.find("debt_long_total", how="instant")
-        current = self.find("debt_current", how="instant")
-        short = self.find("debt_short", how="instant")
-        if current is None:
-            portion = self.find("debt_current_portion", how="instant")
-            current = self._joined(self._joined(portion, short), self.find("bonds_current", how="instant"))
-        if long is not None and current is None and total is None:
-            if due := self.find("debt_next_year", how="instant"):
-                current = due.noted("Parte corriente de la deuda tomada de los vencimientos a doce meses")
-        if total is not None and (long is None or total.value >= long.value and current is None):
-            # El total a largo plazo ya incluye su parte corriente.
+        def instant(key: str) -> Term | None:
+            return self.find(key, how="instant")
+
+        bonds_long, bonds_current = instant("bonds_long"), instant("bonds_current")
+        if found := instant("debt_total"):
+            bonds = instant("bonds_total") or self._joined(bonds_long, bonds_current)
+            parts = self._joined(instant("debt_long"), instant("debt_current") or self._joined(
+                instant("debt_current_portion"), instant("debt_short")))
+            # Un total igual a la suma de sus tramos es el del balance y ya contiene los bonos.
+            if bonds is None or bonds.value <= found.value and (
+                    bonds.value == found.value or parts is not None and parts.value == found.value):
+                return self._leases(found)
+            return self._leases(self._separate(found, bonds))
+        long, total = instant("debt_long"), instant("debt_long_total")
+        if long is not None and bonds_long is not None and long.value != bonds_long.value:
+            long = self._separate(long, bonds_long)
+        else:
+            long = long or bonds_long
+        current, portion, short = instant("debt_current"), instant("debt_current_portion"), instant("debt_short")
+        if total is not None and (long is None or current is None and portion is None and total.value >= long.value):
+            # El total a largo plazo ya incluye su parte corriente, pero no el resto de la deuda a corto.
+            if short is None and current is not None:
+                if portion is None:
+                    raise Missing("Solo se reconoce una parte de la deuda: no basta para conocer el total")
+                short = current - portion
             return self._leases(total + short if short is not None else total)
+        if current is None:
+            if portion is None and long is not None and (due := instant("debt_next_year")):
+                portion = due.noted("Parte corriente de la deuda tomada de los vencimientos a doce meses")
+            if portion is None and short is not None and self.accounts.taxonomy == "us-gaap":
+                raise Missing("Falta la parte corriente de la deuda a largo plazo: no basta para conocer el total")
+            current = self._joined(self._joined(portion, short), bonds_current)
+            if current is not None and short is None:
+                current = current.noted("Sin otra deuda a corto plazo etiquetada")
         if long is None and current is None:
             raise Missing("Las cuentas del ejercicio no publican deuda financiera con un concepto reconocido")
         if long is None or current is None:
             part = "corto" if long is None else "largo"
             raise Missing(f"Solo se reconoce la deuda a {part} plazo: no basta para conocer el total")
         return self._leases(long + current)
+
+    @staticmethod
+    def _separate(loans: Term, bonds: Term) -> Term:
+        """Suma bonos y préstamos solo si unos no pueden contener a los otros."""
+        if bonds.value <= loans.value:
+            raise Missing("Las cuentas no indican si los préstamos publicados incluyen los bonos")
+        return (loans + bonds).noted("Suma préstamos y bonos publicados por separado")
 
     @staticmethod
     def _joined(first: Term | None, second: Term | None) -> Term | None:
@@ -351,8 +400,12 @@ class Calculator:
     def _leases(self, debt: Term) -> Term:
         if self.accounts.taxonomy != "ifrs-full":
             return debt
-        leases = self.find("lease_total", how="instant") or self._joined(
-            self.find("lease_long", how="instant"), self.find("lease_current", how="instant"))
+        leases = self.find("lease_total", how="instant")
+        if leases is None:
+            long, current = self.find("lease_long", how="instant"), self.find("lease_current", how="instant")
+            if (long is None) != (current is None):
+                raise Missing("Solo se reconoce una parte de los arrendamientos: no basta para conocer la deuda")
+            leases = long + current if long and current else None
         if leases is None:
             return debt.noted("Sin pasivos por arrendamiento etiquetados")
         return (debt + leases).noted("Incluye pasivos por arrendamiento")
@@ -421,12 +474,14 @@ class Calculator:
 
     def _derived_shares(self) -> Term:
         """Beneficio de la dominante ÷ BPA básico. No sirve para medir el crecimiento de las acciones."""
-        profit = self.find("net_income")
+        profit = self.find("common_profit")
         eps = self.find("eps_basic", unit=f"{self.accounts.currency}/shares")
         if profit is None or eps is None or eps.value == 0 or profit.value / eps.value <= 0:
             raise Missing("Las cuentas no publican el número total de acciones en circulación")
-        count = profit.over(eps, "el BPA básico") if eps.value > 0 else Term(
-            profit.value / eps.value, profit.inputs + eps.inputs)
+        # El BPA se publica al céntimo: si es muy pequeño, el redondeo falsea el recuento.
+        if Decimal("0.005") / abs(eps.value) > MAX_EPS_ROUNDING:
+            raise Missing("El BPA básico es demasiado pequeño para derivar de él el número de acciones")
+        count = Term(profit.value / eps.value, profit.inputs + eps.inputs)
         return (count * self.split_factor(self.accounts.available_at.date())).noted(
             "Acciones derivadas del beneficio de la dominante entre el BPA básico, a falta de un recuento")
 
@@ -490,9 +545,9 @@ class Calculator:
 
     def enterprise_value(self) -> Term:
         value = self.market_cap() + self.debt() - self.cash()
-        for key, name in (("minority", "minoritarios"), ("preferred", "acciones preferentes")):
+        for key, name in (("minority", "Minoritarios"), ("preferred", "Acciones preferentes")):
             found = self.find(key, how="instant")
-            value = value + found if found else value.noted(f"Sin {name} en el balance")
+            value = value + found if found else value.noted(f"{name} sin etiqueta en el balance: no se suman")
         return value
 
     def revenue_growth(self) -> Term:
@@ -517,27 +572,31 @@ class Calculator:
         return self.eps()
 
     def historical_pe(self) -> Term:
+        eps = self.eps().positive("el BPA diluido")
         self.comparable_share()
         factor = self.split_factor(self.accounts.available_at.date())
-        eps = self.eps()
         if self.data.receipt_ratio != 1:
             eps = Term(eps.value * self.data.receipt_ratio, eps.inputs, eps.notes)
-        return (self.price() * factor).over(eps, "el BPA diluido", "not_applicable")
+        return (self.price() * factor).over(eps, "el BPA diluido")
 
     def forward_pe(self) -> Term:
+        if self.data.estimates:
+            self.estimates()[0].positive("el BPA previsto")
         price = self.price()
         if self.data.splits is None:
             price = price.noted("Desdoblamientos sin comprobar")
-        return price.over(self.estimates()[0], "el BPA previsto", "not_applicable")
+        return price.over(self.estimates()[0], "el BPA previsto")
 
     def ev_ebitda(self) -> Term:
-        return self.enterprise_value().over(self.ebitda(), "el EBITDA", "not_applicable")
+        ebitda = self.ebitda().positive("el EBITDA")
+        return self.enterprise_value().over(ebitda, "el EBITDA")
 
     def price_sales(self) -> Term:
         return self.market_cap().over(self.revenue(), "la cifra de ingresos")
 
     def net_debt_ebitda(self) -> Term:
-        return (self.debt() - self.cash()).over(self.ebitda(), "el EBITDA", "not_applicable")
+        ebitda = self.ebitda().positive("el EBITDA")
+        return (self.debt() - self.cash()).over(ebitda, "el EBITDA")
 
     def interest_coverage(self) -> Term:
         interest = self.find("interest")
@@ -551,7 +610,8 @@ class Calculator:
         return self.ebit().over(interest, "el gasto por intereses")
 
     def debt_equity(self) -> Term:
-        return self.debt().over(self.equity(), "el patrimonio", "not_applicable")
+        equity = self.equity().positive("el patrimonio")
+        return self.debt().over(equity, "el patrimonio")
 
     def current_ratio(self) -> Term:
         return self.need("current_assets", "el activo corriente", how="instant").over(
@@ -560,20 +620,21 @@ class Calculator:
     def quick_ratio(self) -> Term:
         assets = self.need("current_assets", "el activo corriente", how="instant")
         inventory = self.find("inventory", how="instant")
-        liquid = assets - inventory if inventory else assets.noted("Sin existencias en el balance")
+        liquid = assets - inventory if inventory else assets.noted("Existencias sin etiqueta en el balance: no se restan")
         return liquid.over(self.need("current_liabilities", "el pasivo corriente", how="instant"),
                            "el pasivo corriente")
 
     def price_book(self) -> Term:
-        return self.market_cap().over(self.equity(), "el patrimonio", "not_applicable")
+        equity = self.equity().positive("el patrimonio")
+        return self.market_cap().over(equity, "el patrimonio")
 
     def peg_ratio(self) -> Term:
         first, second, *_ = self.estimates()
         if second is None:
             raise Missing("Sin previsión de BPA para el segundo ejercicio", "source_pending")
-        ratio = second.over(first, "el BPA previsto", "not_applicable")
-        growth = Term((ratio.value - 1) * 100, ratio.inputs)
-        return self.forward_pe().over(growth, "el crecimiento previsto del BPA", "not_applicable")
+        ratio = second.over(first.positive("el BPA previsto"), "el BPA previsto")
+        growth = Term((ratio.value - 1) * 100, ratio.inputs).positive("el crecimiento previsto del BPA")
+        return self.forward_pe().over(growth, "el crecimiento previsto del BPA")
 
     def diluted_shares_growth(self) -> Term:
         return self.growth("diluted_shares", "la media de acciones diluidas", unit="shares")
@@ -613,7 +674,7 @@ class Calculator:
         try:
             if kind and metric in FINANCIAL_NOT_APPLICABLE:
                 label = "banca" if kind == "banking" else "seguros"
-                raise Missing(f"No aplica en {label}", "not_applicable")
+                raise Missing(f"El indicador carece de sentido en {label}", "not_applicable")
             term = getattr(self, metric.value)()
         except Missing as error:
             problem, status = str(error), error.status

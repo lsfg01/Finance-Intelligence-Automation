@@ -246,7 +246,7 @@ class FreeSources:
 
         query = urlencode({"filter[entity.identifier]": lei, "sort": "-period_end", "page[size]": 20})
         rows, unreadable = check(self._capture(f"esef:index:{lei}", lambda: self._read(
-            f"{ESEF_URL}/api/filings?{query}", "filings.xbrl.org", timeout=30.0), check))
+            f"{ESEF_URL}/api/filings?{query}", "filings.xbrl.org", timeout=90.0), check))
         rows = [row for row in rows if row[0].available_at <= cutoff]
         if not rows:
             return None

@@ -17,10 +17,6 @@ from test_fundamentals import (
 )
 
 
-def pending(phase):
-    return pytest.mark.xfail(strict=True, reason=f"Pendiente de {phase}")
-
-
 def trace(result, metric):
     return next(item for item in result.traces if item.metric == metric)
 
@@ -230,3 +226,143 @@ def test_broker_with_deposits_is_banking(tmp_path):
 
     result, _ = calculated(tmp_path, edgar=Edgar(company(balance={"Deposits": 500_000_000})))
     assert sum(item.status == "not_applicable" for item in result.traces) == 10
+
+
+# Revisión contra el plan
+
+def ifrs_debt(**values):
+    """Deuda NIIF, o el motivo por el que no se conoce."""
+    from app.fundamentals.contracts import SourceRecord
+    from app.fundamentals.formulas import Calculator, Inputs, Missing
+    day, available = date(2025, 12, 31), datetime(2026, 3, 1, tzinfo=timezone.utc)
+    rows = [Fact("ProfitLoss", date(2025, 1, 1), day, Decimal(100), "EUR", "F", available)]
+    rows += [Fact(name, None, day, Decimal(value), "EUR", "F", available) for name, value in values.items()]
+    source = SourceRecord(source_id="s", label="s", url="https://example.test", retrieved_at=NOW)
+    try:
+        return Calculator(Inputs(company_id="c", accounts=select_accounts("ifrs-full", rows, [], NOW),
+                                 accounts_source=source, sources=(source,))).debt().value
+    except Missing as error:
+        return str(error)
+
+
+def test_ifrs_total_borrowings_do_not_hide_bonds_or_partial_leases():
+    assert ifrs_debt(Borrowings=5000, BondsIssued=40000) == 45000
+    assert "incluyen los bonos" in ifrs_debt(Borrowings=50000, BondsIssued=40000)
+    # SAP: el total cuadra con sus tramos. Novo Nordisk: los préstamos a largo plazo contienen los bonos.
+    assert ifrs_debt(Borrowings=6150, LongtermBorrowings=4550, BondsIssued=5294,
+                     CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings=1600) == 6150
+    assert "incluyen los bonos" in ifrs_debt(LongtermBorrowings=118941, ShorttermBorrowings=12017,
+                                             NoncurrentPortionOfNoncurrentBondsIssued=111373)
+    assert ifrs_debt(Borrowings=5000, NoncurrentLeaseLiabilities=100, CurrentLeaseLiabilities=100) == 5200
+    assert "arrendamientos" in ifrs_debt(Borrowings=5000, NoncurrentLeaseLiabilities=100)
+
+
+def test_short_borrowings_do_not_replace_the_current_portion(tmp_path):
+    def ratio(name, balance, drop=("LongTermDebtCurrent",)):
+        return calculated(tmp_path / name, facts=company(balance=balance, drop=drop))[1][Metric.DEBT_EQUITY].value
+
+    assert ratio("falta", {"ShortTermBorrowings": 5_000_000}) is None
+    assert ratio("total", {"ShortTermBorrowings": 5_000_000, "LongTermDebt": 95_000_000}) == 1
+    maturities = "LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths"
+    assert ratio("vencimientos", {"ShortTermBorrowings": 5_000_000, maturities: 15_000_000}) == 1
+
+
+def test_situation_rules_do_not_depend_on_the_numerator(tmp_path):
+    # Sin precio y con pérdidas, patrimonio y EBITDA negativos.
+    facts = company(year={"OperatingIncomeLoss": -9_000_000}, balance={"StockholdersEquity": -1}, eps=-1)
+    result, _ = calculated(tmp_path, facts=facts, key="")
+    for metric in (Metric.HISTORICAL_PE, Metric.PRICE_BOOK, Metric.DEBT_EQUITY, Metric.EV_EBITDA,
+                   Metric.NET_DEBT_EBITDA):
+        assert trace(result, metric).status == "not_applicable"
+    assert trace(result, Metric.MARKET_CAP).status == "source_pending"
+
+
+def test_an_outage_is_not_reported_as_missing_accounts(tmp_path):
+    lei = "5QK37QC7NWOJ8D7WVQ45"
+
+    class Web(FakeWeb):
+        def __call__(self, request, timeout):
+            if "filings.xbrl.org" in request.full_url:
+                raise OSError("caído")
+            return super().__call__(request, timeout)
+
+    web = Web()
+    web.lei = {"data": [{"id": lei, "attributes": {"entity": {"legalName": {"name": "EMISOR SA"}}}}]}
+    result, _ = calculated(tmp_path, web=web, facts={"cik": 42, "facts": {}})
+    assert {item.status for item in result.traces} == {"source_unavailable"}
+
+
+def test_foreign_symbol_outside_the_table_reaches_its_us_listing(tmp_path):
+    share = ShareReference(label="V", ticker="NOESTA", exchange="Xetra")
+    web = FakeWeb()
+    assert resolve(share, make_sources(tmp_path / "a.sqlite3", web=web)).identity.cik == CIK
+    from app.fundamentals.pipeline import Unresolved
+    web.figi = [{"data": [figi_row(), figi_row(figi="OTRA")]}]
+    with pytest.raises(Unresolved, match="no identifican"):
+        resolve(share, make_sources(tmp_path / "b.sqlite3", web=web))
+
+
+def test_shares_are_not_derived_from_a_tiny_eps(tmp_path):
+    facts = company(drop=("EntityCommonStockSharesOutstanding",))
+    facts["facts"]["us-gaap"]["EarningsPerShareBasic"] = {"units": {"USD/shares": [fact(0.02)]}}
+    assert calculated(tmp_path, facts=facts)[1][Metric.MARKET_CAP].value is None
+
+
+def test_derived_shares_use_profit_available_to_common(tmp_path):
+    facts = company(year={"NetIncomeLossAvailableToCommonStockholdersBasic": 3_500_000},
+                    drop=("EntityCommonStockSharesOutstanding",))
+    facts["facts"]["us-gaap"]["EarningsPerShareBasic"] = {"units": {"USD/shares": [fact(0.35)]}}
+    assert calculated(tmp_path, facts=facts)[1][Metric.MARKET_CAP].value == 125_000_000
+
+
+def test_estimates_are_reused_for_a_week(tmp_path):
+    from datetime import timedelta
+    web, path = FakeWeb(), tmp_path / "f.sqlite3"
+    make_sources(path, web=web).estimates("VEGA", "s")
+    make_sources(path, web=web, clock=lambda: NOW + timedelta(days=6)).estimates("VEGA", "s")
+    assert len(web.calls) == 1
+    make_sources(path, web=web, clock=lambda: NOW + timedelta(days=8)).estimates("VEGA", "s")
+    assert len(web.calls) == 2
+
+
+def test_coverage_lists_not_applicable_by_sector(tmp_path):
+    from app.fundamentals.coverage import measure
+    rows = measure([{"cik": CIK, "name": "Vega"}], make_sources(tmp_path / "f.sqlite3"), Decimal(10))
+    assert rows[0]["sector"] == "Operative Builders"
+
+
+def test_ordinary_share_sets_the_price_before_the_preference(tmp_path, monkeypatch):
+    from app.fundamentals import pipeline
+    sources = make_sources(tmp_path / "f.sqlite3")
+    issuer = resolve(ShareReference(label="V", isin=ISIN), sources)
+    group = {name: replace(issuer, preference=name == "p", share=replace(issuer.share, position_id=name))
+             for name in "po"}
+    monkeypatch.setattr(pipeline, "_shares", lambda view: (
+        [ShareReference(label=name, position_id=name) for name in group], []))
+    monkeypatch.setattr(pipeline, "resolve", lambda share, _: group[share.label])
+    found = portfolio_fundamentals(None, sources).issuers
+    assert len(found) == 1
+    assert not any("preferente aplicado" in note for note in trace(found[0], Metric.MARKET_CAP).notes)
+
+
+@pytest.mark.parametrize("total", ["RegulatedAndUnregulatedOperatingRevenue", "RevenuesNetOfInterestExpense"])
+def test_contract_revenue_does_not_replace_the_published_total(tmp_path, total):
+    facts = company(year={total: 160_000_000, "RevenueFromContractWithCustomerExcludingAssessedTax": 60_000_000},
+                    drop=("Revenues",))
+    assert calculated(tmp_path, facts=facts)[1][Metric.NET_MARGIN].value == Decimal("4.375")
+
+
+def test_segment_total_is_not_the_group_result(tmp_path, monkeypatch):
+    from app.fundamentals import formulas
+    monkeypatch.setattr(formulas, "NOT_CONSOLIDATED", frozenset({(CIK, "OperatingIncomeLoss")}))
+    assert calculated(tmp_path)[1][Metric.EBIT_MARGIN].value is None
+
+
+def test_bank_contract_revenue_is_not_its_total(tmp_path):
+    class Edgar(FakeEdgar):
+        def fetch(self, cik, filename, *, resolved_cik):
+            return {**SUBMISSIONS, "sic": "6022"}
+
+    facts = company(year={"RevenueFromContractWithCustomerExcludingAssessedTax": 60_000_000},
+                    balance={"Deposits": 500_000_000}, drop=("Revenues",))
+    assert calculated(tmp_path, edgar=Edgar(facts))[1][Metric.NET_MARGIN].value is None

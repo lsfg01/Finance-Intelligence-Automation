@@ -47,6 +47,7 @@ def measure(rows: list[dict[str, str]], sources: FreeSources, assumed_price: Dec
         else:
             entry["name"] = found.identity.name
             entry["level"] = str(found.level)
+            entry["sector"] = found.batch.observations[0].sector or ""
             entry.update({trace.metric.value: trace.status for trace in found.traces})
             entry["resolved"] = str(int(all(trace.status in RESOLVED for trace in found.traces
                                             if trace.metric not in CONSENSUS)))
@@ -75,7 +76,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{number}/{total}", file=sys.stderr, flush=True)
 
     result = measure(rows, sources, options.assume_price, progress)
-    fields = ["name", "isin", "cik", "lei", "level", "resolved", "error", *(metric.value for metric in Metric)]
+    fields = ["name", "isin", "cik", "lei", "sector", "level", "resolved", "error", *(metric.value for metric in Metric)]
     with open(options.out, "w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fields, lineterminator="\n")
         writer.writeheader()
@@ -86,6 +87,11 @@ def main(argv: list[str] | None = None) -> int:
     for name, count in Counter(value for row in result for key, value in row.items()
                                if key in {metric.value for metric in Metric}).most_common():
         print(f"  {name}: {count}")
+    print("No aplicables por sector, para revisar las reglas:")
+    sectors = Counter((row["sector"] or "sin sector", metric.value) for row in result for metric in Metric
+                      if row.get(metric.value) == "not_applicable")
+    for (sector, metric), count in sorted(sectors.items()):
+        print(f"  {sector} · {metric}: {count}")
     return 0
 
 

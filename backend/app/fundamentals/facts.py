@@ -180,7 +180,7 @@ def sec_accounts(payload: dict, submissions: dict, cutoff: datetime) -> Accounts
                 return select_accounts(taxonomy, annual[taxonomy], shares, cutoff)
             except AccountsError as error:
                 problems.append(error)
-    raise problems[0] if problems else AccountsError("SEC EDGAR no publica cuentas anuales XBRL de este emisor")
+    raise problems[-1] if problems else AccountsError("SEC EDGAR no publica cuentas anuales XBRL de este emisor")
 
 
 def _esef_unit(value: str) -> str:

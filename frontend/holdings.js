@@ -335,8 +335,10 @@ function coverageSummary(batch, traces) {
  const known = batch.observations.filter(row=>row.value !== null).length;
  if (!traces.some(row=>row.status)) return `${known} de ${batch.observations.length} indicadores`;
  const count = status => traces.filter(row=>row.status === status).length;
+ const consensus = traces.filter(row=>row.status === 'source_pending' && ['forward_pe','peg_ratio'].includes(row.metric)).length;
  const parts = [`${known} de ${batch.observations.length - count('not_applicable')} aplicables`];
- if (count('source_pending')) parts.push(`${count('source_pending')} pendientes de fuente`);
+ if (consensus) parts.push(`${consensus} pendientes de consenso`);
+ if (count('source_pending') > consensus) parts.push(`${count('source_pending') - consensus} pendientes de fuente`);
  if (count('not_disclosed')) parts.push(`${count('not_disclosed')} no publicados`);
  if (count('not_applicable')) parts.push(`${count('not_applicable')} no aplican`);
  return parts.join(' · ');
