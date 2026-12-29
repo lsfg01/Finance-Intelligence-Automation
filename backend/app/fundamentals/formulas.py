@@ -9,7 +9,7 @@ from .contracts import IncomingIndicator, Metric, MetricTrace, SourceRecord, Tra
 from .facts import Accounts, AccountsError, Fact
 
 
-DEFINITIONS_VERSION = "fundamentals-4"
+DEFINITIONS_VERSION = "fundamentals-5"
 RATIO_STEP = Decimal("0.000001")
 AMOUNT_STEP = Decimal("0.01")
 # Fuera de este margen, el BPA del ejercicio y el precio pueden referirse a acciones distintas.
@@ -26,7 +26,12 @@ CONCEPTS = {
         "ebit": ("OperatingIncomeLoss",),
         "pretax": ("IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
                    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"),
-        "interest": ("InterestExpense", "InterestExpenseNonoperating", "InterestExpenseDebt", "InterestAndDebtExpense"),
+        "interest": ("InterestExpense", "InterestExpenseNonoperating", "InterestExpenseDebt", "InterestAndDebtExpense",
+                     "InterestExpenseOperating"),
+        "interest_paid": ("InterestPaidNet", "InterestPaid"),
+        "eps_basic": ("EarningsPerShareBasic", "EarningsPerShareBasicAndDiluted"),
+        "equity_total": ("StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",),
+        "cash_restricted": ("CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",),
         "da": ("DepreciationDepletionAndAmortization", "DepreciationAmortizationAndAccretionNet",
                "DepreciationAndAmortization"),
         "da_impairment": (),
@@ -51,9 +56,9 @@ CONCEPTS = {
         "lease_total": (),
         "lease_long": (),
         "lease_current": (),
-        "debt_total": (),
+        "debt_total": ("DebtLongtermAndShorttermCombinedAmount",),
         "debt_long": ("LongTermDebtNoncurrent", "LongTermDebtAndCapitalLeaseObligations"),
-        "debt_long_total": ("LongTermDebt",),
+        "debt_long_total": ("LongTermDebt", "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities"),
         "debt_current": ("DebtCurrent",),
         "debt_current_portion": ("LongTermDebtCurrent", "LongTermDebtAndCapitalLeaseObligationsCurrent"),
         "debt_short": ("ShortTermBorrowings", "CommercialPaper"),
@@ -67,6 +72,10 @@ CONCEPTS = {
         "ebit": ("ProfitLossFromOperatingActivities",),
         "pretax": ("ProfitLossBeforeTax",),
         "interest": ("InterestExpense", "FinanceCosts"),
+        "interest_paid": ("InterestPaidClassifiedAsOperatingActivities", "InterestPaidClassifiedAsFinancingActivities"),
+        "eps_basic": ("BasicEarningsLossPerShare", "BasicAndDilutedEarningsLossPerShare"),
+        "equity_total": ("Equity",),
+        "cash_restricted": (),
         "da": ("DepreciationAndAmortisationExpense", "AdjustmentsForDepreciationAndAmortisationExpense"),
         "da_impairment": (
             "DepreciationAmortisationAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss",
@@ -78,7 +87,7 @@ CONCEPTS = {
         "eps": ("DilutedEarningsLossPerShare", "BasicAndDilutedEarningsLossPerShare"),
         "eps_continuing": ("DilutedEarningsLossPerShareFromContinuingOperations",),
         "diluted_shares": ("AdjustedWeightedAverageShares",),
-        "equity": ("EquityAttributableToOwnersOfParent", "Equity"),
+        "equity": ("EquityAttributableToOwnersOfParent",),
         "minority": ("NoncontrollingInterests",),
         "preferred": (),
         "cash": ("CashAndCashEquivalents",),
@@ -337,10 +346,19 @@ class Calculator:
         return (debt + leases).noted("Incluye pasivos por arrendamiento")
 
     def cash(self) -> Term:
+        if found := self.find("cash", how="instant"):
+            return found
+        if found := self.find("cash_restricted", how="instant"):
+            return found.noted("El efectivo publicado incluye efectivo restringido")
         return self.need("cash", "el efectivo y equivalentes", how="instant")
 
     def equity(self) -> Term:
-        return self.need("equity", "el patrimonio de la dominante", how="instant")
+        if found := self.find("equity", how="instant"):
+            return found
+        total = self.need("equity_total", "el patrimonio de la dominante", how="instant")
+        if minority := self.find("minority", how="instant"):
+            return (total - minority).noted("Patrimonio total menos minoritarios")
+        return total.noted("Patrimonio total, sin minoritarios etiquetados")
 
     def eps(self) -> Term:
         unit = f"{self.accounts.currency}/shares"
@@ -387,7 +405,18 @@ class Calculator:
             if fact := accounts.latest_shares(concept):
                 return self._shares_term(fact).noted(
                     "Aproximación: media básica del último periodo publicado, a falta de un recuento total")
-        raise Missing("Las cuentas no publican el número total de acciones en circulación")
+        return self._derived_shares()
+
+    def _derived_shares(self) -> Term:
+        """Beneficio de la dominante ÷ BPA básico. No sirve para medir el crecimiento de las acciones."""
+        profit = self.find("net_income")
+        eps = self.find("eps_basic", unit=f"{self.accounts.currency}/shares")
+        if profit is None or eps is None or eps.value == 0 or profit.value / eps.value <= 0:
+            raise Missing("Las cuentas no publican el número total de acciones en circulación")
+        count = profit.over(eps, "el BPA básico") if eps.value > 0 else Term(
+            profit.value / eps.value, profit.inputs + eps.inputs)
+        return (count * self.split_factor(self.accounts.available_at.date())).noted(
+            "Acciones derivadas del beneficio de la dominante entre el BPA básico, a falta de un recuento")
 
     def _shares_term(self, fact: Fact) -> Term:
         source = next((item.source_id for item in self.data.sources if item.source_id.endswith(fact.filing)),
@@ -499,7 +528,12 @@ class Calculator:
         return (self.debt() - self.cash()).over(self.ebitda(), "el EBITDA", "not_applicable")
 
     def interest_coverage(self) -> Term:
-        interest = self.need("interest", "el gasto por intereses")
+        interest = self.find("interest")
+        if interest is None:
+            if paid := self.find("interest_paid"):
+                interest = Term(abs(paid.value), paid.inputs).noted("Intereses pagados en lugar del gasto devengado")
+            else:
+                interest = self.need("interest", "el gasto por intereses")
         if interest.value == 0 and self.debt().value == 0:
             raise Missing("Sin deuda ni intereses publicados como cero", "not_applicable")
         return self.ebit().over(interest, "el gasto por intereses")

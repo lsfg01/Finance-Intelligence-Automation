@@ -171,14 +171,12 @@ def test_esef_report_is_kept_and_a_newer_one_without_json_is_flagged(tmp_path):
 
 # F4 · Cobertura de datos
 
-@pending("F4")
 def test_figures_that_differ_only_by_rounding_keep_the_precise_one():
     facts = company()
     facts["facts"]["us-gaap"]["InterestExpense"]["units"]["USD"] = [fact(8_000_000), fact(8_000_400)]
     assert sec_accounts(facts, SUBMISSIONS, NOW).year("InterestExpense", "USD").value == 8_000_400
 
 
-@pending("F4")
 def test_equity_with_minorities_is_reduced_by_them(tmp_path):
     facts = company(balance={"StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest": 110_000_000,
                              "MinorityInterest": 10_000_000}, drop=("StockholdersEquity",))
@@ -186,7 +184,6 @@ def test_equity_with_minorities_is_reduced_by_them(tmp_path):
     assert rows[Metric.DEBT_EQUITY].value == Decimal("0.95")
 
 
-@pending("F4")
 def test_shares_are_derived_from_profit_over_basic_eps(tmp_path):
     facts = company(drop=("EntityCommonStockSharesOutstanding",))
     facts["facts"]["us-gaap"]["EarningsPerShareBasic"] = {"units": {"USD/shares": [fact(0.7)]}}

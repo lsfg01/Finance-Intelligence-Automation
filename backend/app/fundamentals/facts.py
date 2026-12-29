@@ -54,6 +54,11 @@ def _decimal(value: object) -> Decimal | None:
     return number if number.is_finite() else None
 
 
+def _rounding_step(value: Decimal) -> Decimal:
+    """Unidad de la última cifra significativa: 8.000.000 → 1.000.000."""
+    return Decimal(1).scaleb(value.normalize().as_tuple().exponent) if value else Decimal(1)
+
+
 @dataclass(frozen=True)
 class Accounts:
     """Cuentas de un ejercicio, tomadas de una sola presentación, y últimos recuentos de acciones."""
@@ -68,9 +73,14 @@ class Accounts:
 
     def _single(self, facts: Iterable[Fact]) -> Fact | None:
         found = list(facts)
-        if len({fact.value for fact in found}) > 1:
+        if len({fact.value for fact in found}) <= 1:
+            return found[0] if found else None
+        # Si las cifras solo difieren por el redondeo de la menos precisa, vale la más precisa.
+        precise = min(found, key=lambda fact: _rounding_step(fact.value))
+        margin = abs(precise.value) / 200  # Nunca se admite más de un 0,5 % de diferencia.
+        if any(abs(fact.value - precise.value) > min(_rounding_step(fact.value) / 2, margin) for fact in found):
             raise AccountsError(f"Valores distintos para {found[0].concept} en la misma presentación")
-        return found[0] if found else None
+        return precise
 
     def year(self, concept: str, unit: str) -> Fact | None:
         return self._single(fact for fact in self.facts.get(concept, ())
