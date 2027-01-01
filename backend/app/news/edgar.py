@@ -23,7 +23,9 @@ from .sources import EDGAR_ISSUERS, Page, Publication, Section
 
 BASE = "https://data.sec.gov/submissions/"
 NAMES = {"MICROSOFT": "Microsoft", "NVIDIA": "NVIDIA"}
-MAX_RESPONSE_BYTES = 4_000_000
+FACTS_BASE = "https://data.sec.gov/api/xbrl/companyfacts/"
+MAX_RESPONSE_BYTES = 12_000_000
+MAX_FACTS_BYTES = 40_000_000
 MAX_RETRY_WAIT = 2.0
 REQUEST_INTERVAL = 0.25
 
@@ -77,6 +79,11 @@ class EdgarClient:
                 or not re.fullmatch(rf"{prefix}(?:-submissions-[0-9]+)?\.json", filename)):
             raise EdgarError("Destino SEC EDGAR no permitido")
         return self._json(BASE + filename)
+
+    def fetch_company_facts(self, cik: str) -> bytes:
+        if not re.fullmatch(r"[0-9]{10}", cik):
+            raise EdgarError("Destino SEC EDGAR no permitido")
+        return self._read(f"{FACTS_BASE}CIK{cik}.json", accept="application/json", limit=MAX_FACTS_BYTES, timeout=30.0)
 
     def fetch_directory(self) -> dict:
         return self._json(SEC_DIRECTORY_URL)

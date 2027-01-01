@@ -1,0 +1,184 @@
+cik,year,metric,ticker,filing,reason
+0000820027,2025,current_ratio,AMP,0000820027-26-000016,El balance no separa activo y pasivo corriente
+0001858681,2025,current_ratio,APO,0001858681-26-000013,El balance no separa activo y pasivo corriente
+0001176948,2025,current_ratio,ARES,0001628280-26-011413,El balance no separa activo y pasivo corriente
+0000038777,2026,current_ratio,BEN,0000038777-26-000289,El balance no separa activo y pasivo corriente
+0002012383,2025,current_ratio,BLK,0001193125-26-071966,El balance no separa activo y pasivo corriente
+0001067983,2025,current_ratio,BRK-B,0001193125-26-083899,El balance no separa activo y pasivo corriente
+0001393818,2025,current_ratio,BX,0001193125-26-082531,El balance no separa activo y pasivo corriente
+0001037540,2025,current_ratio,BXP,0001037540-26-000006,El balance no separa activo y pasivo corriente
+0000906345,2025,current_ratio,CPT,0001628280-26-007697,El balance no separa activo y pasivo corriente
+0000315189,2026,current_ratio,DE,0001104659-26-138268,El balance no separa activo y pasivo corriente
+0000882184,2026,current_ratio,DHI,0000882184-26-000157,El balance no separa activo y pasivo corriente
+0001297996,2025,current_ratio,DLR,0001104659-26-015365,El balance no separa activo y pasivo corriente
+0000765880,2025,current_ratio,DOC,0001628280-26-005044,El balance no separa activo y pasivo corriente
+0000920522,2025,current_ratio,ESS,0000920522-26-000003,El balance no separa activo y pasivo corriente
+0001289490,2025,current_ratio,EXR,0001289490-26-000011,El balance no separa activo y pasivo corriente
+0000034903,2025,current_ratio,FRT,0000034903-26-000017,El balance no separa activo y pasivo corriente
+0001070750,2025,current_ratio,HST,0001070750-26-000054,El balance no separa activo y pasivo corriente
+0001381197,2025,current_ratio,IBKR,0001381197-26-000062,El balance no separa activo y pasivo corriente
+0001687229,2025,current_ratio,INVH,0001687229-26-000016,El balance no separa activo y pasivo corriente
+0000914208,2025,current_ratio,IVZ,0000914208-26-000079,El balance no separa activo y pasivo corriente
+0000879101,2025,current_ratio,KIM,0001193125-26-060760,El balance no separa activo y pasivo corriente
+0001404912,2025,current_ratio,KKR,0001404912-26-000007,El balance no separa activo y pasivo corriente
+0000920760,2025,current_ratio,LEN,0001628280-26-003870,El balance no separa activo y pasivo corriente
+0000912595,2025,current_ratio,MAA,0001193125-26-041208,El balance no separa activo y pasivo corriente
+0000906163,2025,current_ratio,NVR,0000906163-26-000018,El balance no separa activo y pasivo corriente
+0000726728,2025,current_ratio,O,0000726728-26-000011,El balance no separa activo y pasivo corriente
+0000822416,2025,current_ratio,PHM,0000822416-26-000007,El balance no separa activo y pasivo corriente
+0001045609,2025,current_ratio,PLD,0001193125-26-051453,El balance no separa activo y pasivo corriente
+0001393311,2025,current_ratio,PSA,0001628280-26-007696,El balance no separa activo y pasivo corriente
+0000910606,2025,current_ratio,REG,0001193125-26-051668,El balance no separa activo y pasivo corriente
+0001805284,2025,current_ratio,RKT,0001628280-26-013283,El balance no separa activo y pasivo corriente
+0001063761,2025,current_ratio,SPG,0001104659-26-019419,El balance no separa activo y pasivo corriente
+0001113169,2025,current_ratio,TROW,0001628280-26-008002,El balance no separa activo y pasivo corriente
+0000074208,2025,current_ratio,UDR,0000074208-26-000013,El balance no separa activo y pasivo corriente
+0001705696,2025,current_ratio,VICI,0001705696-26-000034,El balance no separa activo y pasivo corriente
+0000906107,2025,current_ratio,VMRK,0001193125-26-051433,El balance no separa activo y pasivo corriente
+0000740260,2025,current_ratio,VTR,0000740260-26-000006,El balance no separa activo y pasivo corriente
+0000766704,2025,current_ratio,WELL,0000766704-26-000010,El balance no separa activo y pasivo corriente
+0001002910,2025,gross_margin,AEE,0001002910-26-000009,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000004904,2025,gross_margin,AEP,0000004904-26-000013,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000354190,2025,gross_margin,AJG,0001628280-26-008662,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000820027,2025,gross_margin,AMP,0000820027-26-000016,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001053507,2025,gross_margin,AMT,0001053507-26-000035,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000315293,2025,gross_margin,AON,0001628280-26-008116,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001841666,2025,gross_margin,APA,0001841666-26-000015,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001858681,2025,gross_margin,APO,0001858681-26-000013,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001176948,2025,gross_margin,ARES,0001628280-26-011413,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000731802,2026,gross_margin,ATO,0000731802-26-000150,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001410636,2025,gross_margin,AWK,0001410636-26-000034,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000009389,2025,gross_margin,BALL,0001104659-26-017410,El coste de ventas publicado excluye amortizaciones y no permite calcular el margen bruto
+0000038777,2026,gross_margin,BEN,0000038777-26-000289,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001075531,2025,gross_margin,BKNG,0001075531-26-000009,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0002012383,2025,gross_margin,BLK,0001193125-26-071966,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000079282,2025,gross_margin,BRO,0001193125-26-046984,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001393818,2025,gross_margin,BX,0001193125-26-082531,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000726958,2026,gross_margin,CASY,0000726958-26-000046,El coste de ventas publicado excluye amortizaciones y no permite calcular el margen bruto
+0000815097,2025,gross_margin,CCL,0000815097-26-000007,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001868275,2025,gross_margin,CEG,0001868275-26-000032,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001091667,2025,gross_margin,CHTR,0001091667-26-000017,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001166691,2025,gross_margin,CMCSA,0001628280-26-004994,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001156375,2025,gross_margin,CME,0001156375-26-000009,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001058090,2025,gross_margin,CMG,0001058090-26-000009,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001679788,2025,gross_margin,COIN,0001679788-26-000015,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001175454,2025,gross_margin,CPAY,0001175454-26-000018,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000277948,2025,gross_margin,CSX,0000277948-26-000006,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001058290,2025,gross_margin,CTSH,0001058290-26-000008,El coste de ventas publicado excluye amortizaciones y no permite calcular el margen bruto
+0000715957,2025,gross_margin,D,0001193125-26-063120,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000027904,2025,gross_margin,DAL,0000027904-26-000013,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001792789,2025,gross_margin,DASH,0001792789-26-000035,El coste de ventas publicado excluye amortizaciones y no permite calcular el margen bruto
+0001297996,2025,gross_margin,DLR,0001104659-26-015365,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000765880,2025,gross_margin,DOC,0001628280-26-005044,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000936340,2025,gross_margin,DTE,0000936340-26-000054,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000927066,2025,gross_margin,DVA,0000927066-26-000012,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001090012,2025,gross_margin,DVN,0001193125-26-056485,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001047862,2025,gross_margin,ED,0001047862-26-000031,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000033185,2025,gross_margin,EFX,0000033185-26-000010,El coste de ventas publicado excluye amortizaciones y no permite calcular el margen bruto
+0000827052,2025,gross_margin,EIX,0000827052-26-000012,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000821189,2025,gross_margin,EOG,0000821189-26-000054,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000922621,2025,gross_margin,ERIE,0001628280-26-010666,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000072741,2025,gross_margin,ES,0001628280-26-008461,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000065984,2025,gross_margin,ETR,0000065984-26-000174,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001711269,2025,gross_margin,EVRG,0001711269-26-000017,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000895126,2025,gross_margin,EXE,0000895126-26-000011,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001539838,2025,gross_margin,FANG,0001539838-26-000010,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001048911,2026,gross_margin,FDX,0001048911-26-000105,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0002082247,2026,gross_margin,FDXF,0001628280-26-053359,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001031296,2025,gross_margin,FE,0001031296-26-000046,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001754301,2026,gross_margin,FOXA,0001628280-26-053960,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000034903,2025,gross_margin,FRT,0000034903-26-000017,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000860730,2025,gross_margin,HCA,0001193125-26-044769,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001585689,2025,gross_margin,HLT,0001585689-26-000007,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001783879,2025,gross_margin,HOOD,0001783879-26-000029,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001070750,2025,gross_margin,HST,0001070750-26-000054,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000004281,2025,gross_margin,HWM,0000004281-26-000012,El coste de ventas publicado excluye amortizaciones y no permite calcular el margen bruto
+0001381197,2025,gross_margin,IBKR,0001381197-26-000062,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001571949,2025,gross_margin,ICE,0001571949-26-000004,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001687229,2025,gross_margin,INVH,0001687229-26-000016,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001478242,2025,gross_margin,IQV,0001628280-26-008322,El coste de ventas publicado excluye amortizaciones y no permite calcular el margen bruto
+0001020569,2025,gross_margin,IRM,0001020569-26-000013,El coste de ventas publicado excluye amortizaciones y no permite calcular el margen bruto
+0000914208,2025,gross_margin,IVZ,0000914208-26-000079,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000728535,2025,gross_margin,JBHT,0001437749-26-005294,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000879101,2025,gross_margin,KIM,0001193125-26-060760,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001404912,2025,gross_margin,KKR,0001404912-26-000007,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001506307,2025,gross_margin,KMI,0001506307-26-000011,El coste de ventas publicado excluye amortizaciones y no permite calcular el margen bruto
+0000056873,2026,gross_margin,KR,0001104659-26-037723,El coste de ventas publicado excluye amortizaciones y no permite calcular el margen bruto
+0001707925,2025,gross_margin,LIN,0001628280-26-011430,El coste de ventas publicado excluye amortizaciones y no permite calcular el margen bruto
+0000003570,2025,gross_margin,LNG,0000003570-26-000005,El coste de ventas publicado excluye amortizaciones y no permite calcular el margen bruto
+0000092380,2025,gross_margin,LUV,0000092380-26-000004,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001335258,2025,gross_margin,LYV,0001335258-26-000009,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001141391,2025,gross_margin,MA,0001141391-26-000013,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000912595,2025,gross_margin,MAA,0001193125-26-041208,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000063908,2025,gross_margin,MCD,0000063908-26-000035,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000062709,2025,gross_margin,MRSH,0000062709-26-000022,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001408198,2025,gross_margin,MSCI,0001408198-26-000011,El coste de ventas publicado excluye amortizaciones y no permite calcular el margen bruto
+0000753308,2025,gross_margin,NEE,0000753308-26-000015,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001164727,2025,gross_margin,NEM,0001164727-26-000010,El coste de ventas publicado excluye amortizaciones y no permite calcular el margen bruto
+0001111711,2025,gross_margin,NI,0001111711-26-000027,El coste de ventas publicado excluye amortizaciones y no permite calcular el margen bruto
+0001013871,2025,gross_margin,NRG,0001013871-26-000004,El coste de ventas publicado excluye amortizaciones y no permite calcular el margen bruto
+0000702165,2025,gross_margin,NSC,0001628280-26-006268,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001564708,2026,gross_margin,NWSA,0001564708-26-000175,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000726728,2025,gross_margin,O,0000726728-26-000011,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000878927,2025,gross_margin,ODFL,0001193125-26-067161,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000788784,2025,gross_margin,PEG,0001193125-26-077446,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001045609,2025,gross_margin,PLD,0001193125-26-051453,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000764622,2025,gross_margin,PNW,0000764622-26-000011,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001633917,2025,gross_margin,PYPL,0001633917-26-000024,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000910606,2025,gross_margin,REG,0001193125-26-051668,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001805284,2025,gross_margin,RKT,0001628280-26-013283,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000084839,2025,gross_margin,ROL,0000084839-26-000008,El coste de ventas publicado excluye amortizaciones y no permite calcular el margen bruto
+0001063761,2025,gross_margin,SPG,0001104659-26-019419,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000732717,2025,gross_margin,T,0000732717-26-000120,El coste de ventas publicado excluye amortizaciones y no permite calcular el margen bruto
+0001283699,2025,gross_margin,TMUS,0001283699-26-000010,El coste de ventas publicado excluye amortizaciones y no permite calcular el margen bruto
+0001811074,2025,gross_margin,TPL,0001811074-26-000018,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001113169,2025,gross_margin,TROW,0001628280-26-008002,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000100517,2025,gross_margin,UAL,0000100517-26-000023,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001543151,2025,gross_margin,UBER,0001543151-26-000015,El coste de ventas publicado excluye amortizaciones y no permite calcular el margen bruto
+0000074208,2025,gross_margin,UDR,0000074208-26-000013,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000352915,2025,gross_margin,UHS,0001193125-26-071676,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000100885,2025,gross_margin,UNP,0000100885-26-000037,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001090727,2025,gross_margin,UPS,0001628280-26-008432,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001403161,2026,gross_margin,V,0001403161-26-000134,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000906107,2025,gross_margin,VMRK,0001193125-26-051433,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0001692819,2025,gross_margin,VST,0001692819-26-000006,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000740260,2025,gross_margin,VTR,0000740260-26-000006,La cuenta de resultados no presenta coste de ventas ni beneficio bruto
+0000320193,2026,interest_coverage,AAPL,,Apple no publica el gasto por intereses en sus cuentas de 2026
+0000820027,2025,quick_ratio,AMP,0000820027-26-000016,El balance no separa activo y pasivo corriente
+0001858681,2025,quick_ratio,APO,0001858681-26-000013,El balance no separa activo y pasivo corriente
+0001176948,2025,quick_ratio,ARES,0001628280-26-011413,El balance no separa activo y pasivo corriente
+0000038777,2026,quick_ratio,BEN,0000038777-26-000289,El balance no separa activo y pasivo corriente
+0002012383,2025,quick_ratio,BLK,0001193125-26-071966,El balance no separa activo y pasivo corriente
+0001067983,2025,quick_ratio,BRK-B,0001193125-26-083899,El balance no separa activo y pasivo corriente
+0001393818,2025,quick_ratio,BX,0001193125-26-082531,El balance no separa activo y pasivo corriente
+0001037540,2025,quick_ratio,BXP,0001037540-26-000006,El balance no separa activo y pasivo corriente
+0000906345,2025,quick_ratio,CPT,0001628280-26-007697,El balance no separa activo y pasivo corriente
+0000315189,2026,quick_ratio,DE,0001104659-26-138268,El balance no separa activo y pasivo corriente
+0000882184,2026,quick_ratio,DHI,0000882184-26-000157,El balance no separa activo y pasivo corriente
+0001297996,2025,quick_ratio,DLR,0001104659-26-015365,El balance no separa activo y pasivo corriente
+0000765880,2025,quick_ratio,DOC,0001628280-26-005044,El balance no separa activo y pasivo corriente
+0000920522,2025,quick_ratio,ESS,0000920522-26-000003,El balance no separa activo y pasivo corriente
+0001289490,2025,quick_ratio,EXR,0001289490-26-000011,El balance no separa activo y pasivo corriente
+0000034903,2025,quick_ratio,FRT,0000034903-26-000017,El balance no separa activo y pasivo corriente
+0001070750,2025,quick_ratio,HST,0001070750-26-000054,El balance no separa activo y pasivo corriente
+0001381197,2025,quick_ratio,IBKR,0001381197-26-000062,El balance no separa activo y pasivo corriente
+0001687229,2025,quick_ratio,INVH,0001687229-26-000016,El balance no separa activo y pasivo corriente
+0000914208,2025,quick_ratio,IVZ,0000914208-26-000079,El balance no separa activo y pasivo corriente
+0000879101,2025,quick_ratio,KIM,0001193125-26-060760,El balance no separa activo y pasivo corriente
+0001404912,2025,quick_ratio,KKR,0001404912-26-000007,El balance no separa activo y pasivo corriente
+0000920760,2025,quick_ratio,LEN,0001628280-26-003870,El balance no separa activo y pasivo corriente
+0000912595,2025,quick_ratio,MAA,0001193125-26-041208,El balance no separa activo y pasivo corriente
+0000906163,2025,quick_ratio,NVR,0000906163-26-000018,El balance no separa activo y pasivo corriente
+0000726728,2025,quick_ratio,O,0000726728-26-000011,El balance no separa activo y pasivo corriente
+0000822416,2025,quick_ratio,PHM,0000822416-26-000007,El balance no separa activo y pasivo corriente
+0001045609,2025,quick_ratio,PLD,0001193125-26-051453,El balance no separa activo y pasivo corriente
+0001393311,2025,quick_ratio,PSA,0001628280-26-007696,El balance no separa activo y pasivo corriente
+0000910606,2025,quick_ratio,REG,0001193125-26-051668,El balance no separa activo y pasivo corriente
+0001805284,2025,quick_ratio,RKT,0001628280-26-013283,El balance no separa activo y pasivo corriente
+0001063761,2025,quick_ratio,SPG,0001104659-26-019419,El balance no separa activo y pasivo corriente
+0001113169,2025,quick_ratio,TROW,0001628280-26-008002,El balance no separa activo y pasivo corriente
+0000074208,2025,quick_ratio,UDR,0000074208-26-000013,El balance no separa activo y pasivo corriente
+0001705696,2025,quick_ratio,VICI,0001705696-26-000034,El balance no separa activo y pasivo corriente
+0000906107,2025,quick_ratio,VMRK,0001193125-26-051433,El balance no separa activo y pasivo corriente
+0000740260,2025,quick_ratio,VTR,0000740260-26-000006,El balance no separa activo y pasivo corriente
+0000766704,2025,quick_ratio,WELL,0000766704-26-000010,El balance no separa activo y pasivo corriente

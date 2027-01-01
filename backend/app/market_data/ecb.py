@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import re
 from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
 from io import StringIO
@@ -26,13 +27,21 @@ class ECBFXProvider:
         """Devuelve la última observación hasta as_of, con su fecha efectiva."""
         if (base, quote) != ("EUR", "USD"):
             return None
+        return self.get_euro_rate(quote, as_of)
+
+    def get_euro_rate(self, currency: str, as_of: date) -> FXObservation | None:
+        """Unidades de la divisa por 1 EUR, según la serie diaria del BCE."""
+        if not re.fullmatch(r"[A-Z]{3}", currency) or currency == "EUR":
+            return None
+        series = f"EXR.D.{currency}.EUR.SP00.A"
+        url = f"https://data-api.ecb.europa.eu/service/data/EXR/D.{currency}.EUR.SP00.A"
 
         query = urlencode({
             "endPeriod": as_of.isoformat(),
             "lastNObservations": 1,
             "format": "csvdata",
         })
-        request = Request(f"{SERIES_URL}?{query}", headers={"Accept": "text/csv"})
+        request = Request(f"{url}?{query}", headers={"Accept": "text/csv"})
         try:
             with urlopen(request, timeout=self.timeout) as response:
                 payload = response.read()
@@ -43,26 +52,26 @@ class ECBFXProvider:
             error.close()
             return None
 
-        selected = _latest_rate(payload.decode("utf-8-sig"), as_of)
+        selected = _latest_rate(payload.decode("utf-8-sig"), as_of, series)
         if selected is None:
             return None
 
         effective_date, rate = selected
         return FXObservation(
-            observation_id=f"ECB:{SERIES_ID}:{effective_date}:{retrieved_at.isoformat()}",
+            observation_id=f"ECB:{series}:{effective_date}:{retrieved_at.isoformat()}",
             provider="ECB",
-            source=SERIES_URL,
+            source=url,
             license=LICENSE_URL,
             retrieved_at=retrieved_at,
             is_simulated=False,
-            base_currency=base,
-            quote_currency=quote,
+            base_currency="EUR",
+            quote_currency=currency,
             rate=rate,
             as_of=effective_date,
         )
 
 
-def _latest_rate(payload: str, as_of: date) -> tuple[date, Decimal] | None:
+def _latest_rate(payload: str, as_of: date, series: str = SERIES_ID) -> tuple[date, Decimal] | None:
     if not payload.strip():
         return None
 
@@ -72,7 +81,7 @@ def _latest_rate(payload: str, as_of: date) -> tuple[date, Decimal] | None:
 
     rates: dict[date, Decimal] = {}
     for row in rows:
-        if row["KEY"] != SERIES_ID:
+        if row["KEY"] != series:
             raise ValueError("El CSV del BCE contiene una serie inesperada")
         if row["TIME_PERIOD"] is None or row["OBS_VALUE"] is None:
             raise ValueError("El CSV del BCE contiene una fila incompleta")
